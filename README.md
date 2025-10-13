@@ -21,8 +21,7 @@ A full-stack online marketplace application built with MongoDB, Express.js, Reac
 │   │   ├── services/       # API service functions
 │   │   └── App.js          # Main app component
 │   └── package.json        # Frontend dependencies
-└── .github/
-    └── copilot-instructions.md
+
 ```
 
 ## Prerequisites
@@ -87,37 +86,7 @@ you can also just run the following command
 npm run dev
 ```
 
-## API Endpoints
-
-### Authentication Routes (`/api/auth`)
-
-- `POST /register` - Register a new user
-- `POST /login` - Login user
-- `GET /profile` - Get user profile (protected)
-- `POST /logout` - Logout user (protected)
-
 ## Usage
-
-### Registration
-1. Navigate to http://localhost:3000/register
-2. Fill in the registration form with:
-   - Full name
-   - Email address
-   - Role (Buyer/Seller)
-   - Password
-   - Confirm password
-3. Click "Create Account"
-
-### Login
-1. Navigate to http://localhost:3000/login
-2. Enter your email and password
-3. Click "Sign In"
-
-### Dashboard
-After successful authentication, users are redirected to a dashboard where they can:
-- View their profile information
-- Access role-specific features
-- Logout from the application
 
 ## Technologies Used
 
@@ -136,15 +105,6 @@ After successful authentication, users are redirected to a dashboard where they 
 - **Context API** - State management
 - **Axios** - HTTP client for API requests
 
-## Security Features
-
-- Password hashing with bcrypt
-- JWT token-based authentication
-- Protected routes with middleware
-- Input validation and sanitization
-- CORS configuration
-- Error handling and logging
-
 ## Development Scripts
 
 ### Backend
@@ -155,14 +115,6 @@ After successful authentication, users are redirected to a dashboard where they 
 - `npm start` - Start development server
 - `npm run build` - Build for production
 - `npm test` - Run tests
-
-## Contributing
-
-1. Fork the project
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some Feature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
 
 ## License
 
