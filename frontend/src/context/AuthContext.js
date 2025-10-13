@@ -3,6 +3,9 @@ import axios from 'axios';
 
 const AuthContext = createContext();
 
+// Set base URL for axios
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+
 const initialState = {
   user: null,
   token: localStorage.getItem('token'),
@@ -25,7 +28,8 @@ const authReducer = (state, action) => {
       localStorage.setItem('token', action.payload.token);
       return {
         ...state,
-        ...action.payload,
+        token: action.payload.token,
+        user: action.payload,
         isAuthenticated: true,
         loading: false,
         error: null
@@ -48,6 +52,11 @@ const authReducer = (state, action) => {
         ...state,
         error: null
       };
+    case 'SET_LOADING':
+      return {
+        ...state,
+        loading: action.payload
+      };
     default:
       return state;
   }
@@ -67,17 +76,27 @@ export const AuthProvider = ({ children }) => {
 
   // Load user
   const loadUser = async () => {
-    if (localStorage.token) {
-      setAuthToken(localStorage.token);
+    const token = localStorage.getItem('token');
+    console.log('Loading user, token exists:', !!token);
+    
+    if (!token) {
+      console.log('No token found, setting auth error');
+      dispatch({ type: 'AUTH_ERROR' });
+      return;
     }
 
+    setAuthToken(token);
+
     try {
-      const res = await axios.get('/api/auth/profile');
+      console.log('Making request to:', `${API_URL}/auth/profile`);
+      const res = await axios.get(`${API_URL}/auth/profile`);
+      console.log('User loaded successfully:', res.data.data);
       dispatch({
         type: 'USER_LOADED',
         payload: res.data.data
       });
     } catch (err) {
+      console.log('Load user error:', err.response?.status, err.response?.data || err.message);
       dispatch({ type: 'AUTH_ERROR' });
     }
   };
@@ -91,12 +110,12 @@ export const AuthProvider = ({ children }) => {
     };
 
     try {
-      const res = await axios.post('/api/auth/register', formData, config);
+      const res = await axios.post(`${API_URL}/auth/register`, formData, config);
       dispatch({
         type: 'REGISTER_SUCCESS',
         payload: res.data.data
       });
-      loadUser();
+      // Don't call loadUser() here since we already have the user data from registration
       return { success: true, message: res.data.message };
     } catch (err) {
       const error = err.response?.data?.message || 'Registration failed';
@@ -117,12 +136,12 @@ export const AuthProvider = ({ children }) => {
     };
 
     try {
-      const res = await axios.post('/api/auth/login', formData, config);
+      const res = await axios.post(`${API_URL}/auth/login`, formData, config);
       dispatch({
         type: 'LOGIN_SUCCESS',
         payload: res.data.data
       });
-      loadUser();
+      // Don't call loadUser() here since we already have the user data from login
       return { success: true, message: res.data.message };
     } catch (err) {
       const error = err.response?.data?.message || 'Login failed';
@@ -145,6 +164,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   useEffect(() => {
+    console.log('AuthContext mounted, loading user...');
     loadUser();
   }, []);
 

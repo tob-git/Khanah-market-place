@@ -60,6 +60,7 @@ router.post('/register', [
           name: user.name,
           email: user.email,
           role: user.role,
+          createdAt: user.createdAt,
           token: generateToken(user._id)
         }
       });
@@ -110,6 +111,7 @@ router.post('/login', [
           name: user.name,
           email: user.email,
           role: user.role,
+          createdAt: user.createdAt,
           token: generateToken(user._id)
         }
       });
@@ -133,7 +135,8 @@ router.post('/login', [
 // @access  Private
 router.get('/profile', protect, async (req, res) => {
   try {
-    const user = await User.findById(req.user.id);
+    // req.user is already populated by the middleware
+    const user = req.user;
     
     res.json({
       success: true,

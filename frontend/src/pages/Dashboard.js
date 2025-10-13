@@ -4,8 +4,35 @@ import { useAuth } from '../context/AuthContext';
 const Dashboard = () => {
   const { user, logout } = useAuth();
 
+  // Debug: Check what user data we're receiving
+  React.useEffect(() => {
+    if (user) {
+      console.log('User data in dashboard:', user);
+      console.log('CreatedAt value:', user.createdAt);
+      console.log('CreatedAt type:', typeof user.createdAt);
+    }
+  }, [user]);
+
   const handleLogout = () => {
     logout();
+  };
+
+  const formatMemberDate = (dateString) => {
+    if (!dateString) return 'Not available';
+    
+    try {
+      const date = new Date(dateString);
+      if (isNaN(date.getTime())) return 'Not available';
+      
+      return date.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+    } catch (error) {
+      console.log('Date formatting error:', error);
+      return 'Not available';
+    }
   };
 
   return (
@@ -50,7 +77,7 @@ const Dashboard = () => {
             <p><strong>Name:</strong> {user?.name}</p>
             <p><strong>Email:</strong> {user?.email}</p>
             <p><strong>Role:</strong> {user?.role}</p>
-            <p><strong>Member Since:</strong> {new Date(user?.createdAt).toLocaleDateString()}</p>
+            <p><strong>Member Since:</strong> {formatMemberDate(user?.createdAt)}</p>
           </div>
         </div>
 

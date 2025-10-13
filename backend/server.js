@@ -28,7 +28,16 @@ app.use('/api/auth', authRoutes);
 
 // Basic route
 app.get('/', (req, res) => {
-  res.json({ message: 'Welcome to the Marketplace API' });
+  res.json({ message: 'Welcome to the Marketplace API', status: 'running' });
+});
+
+// Health check route
+app.get('/api/health', (req, res) => {
+  res.json({ 
+    message: 'API is healthy',
+    timestamp: new Date().toISOString(),
+    status: 'ok'
+  });
 });
 
 // Error handling middleware
