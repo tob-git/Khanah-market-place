@@ -13,14 +13,14 @@ A full-stack online marketplace application built with MongoDB, Express.js, Reac
 │   ├── server.js           # Main server file
 │   └── package.json        # Backend dependencies
 ├── frontend/               # React application
-│   ├── public/             # Static files
-│   ├── src/
-│   │   ├── components/     # Reusable components
-│   │   ├── context/        # React context for state management
-│   │   ├── pages/          # Page components
-│   │   ├── services/       # API service functions
-│   │   └── App.js          # Main app component
-│   └── package.json        # Frontend dependencies
+   ├── public/             # Static files
+   ├── src/
+   │   ├── components/     # Reusable components
+   │   ├── context/        # React context for state management
+   │   ├── pages/          # Page components
+   │   ├── services/       # API service functions
+   │   └── App.js          # Main app component
+   └── package.json        # Frontend dependencies
 
 ```
 
@@ -86,8 +86,6 @@ you can also just run the following command
 npm run dev
 ```
 
-## Usage
-
 ## Technologies Used
 
 ### Backend
@@ -115,7 +113,3 @@ npm run dev
 - `npm start` - Start development server
 - `npm run build` - Build for production
 - `npm test` - Run tests
-
-## License
-
-This project is licensed under the ISC License.
