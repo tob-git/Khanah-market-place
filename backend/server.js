@@ -5,6 +5,7 @@ const dotenv = require('dotenv');
 
 // Import routes
 const authRoutes = require('./routes/auth');
+const productRoutes = require('./routes/products');
 
 // Load environment variables
 dotenv.config();
@@ -25,6 +26,7 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/marketpla
 
 // Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/products', productRoutes);
 
 // Basic route
 app.get('/', (req, res) => {

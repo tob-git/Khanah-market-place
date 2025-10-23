@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import ProductList from '../components/ProductList';
 
 const Dashboard = () => {
   const { user, logout } = useAuth();
+  const [currentView, setCurrentView] = useState('dashboard');
 
   const handleLogout = () => {
     logout();
@@ -27,11 +29,17 @@ const Dashboard = () => {
 
   // Define features based on user role
   const sellerFeatures = [
-    { title: 'List Items', icon: '📦', description: 'Add new products with delivery estimates', status: 'available' },
-    { title: 'Manage Categories', icon: '🏷️', description: 'Organize products into categories', status: 'available' },
-    { title: 'View Orders', icon: '📋', description: 'See incoming orders from buyers', status: 'available' },
-    { title: 'Order Management', icon: '🔄', description: 'Update order status and tracking', status: 'available' },
-    { title: 'Buyer Management', icon: '🚩', description: 'Flag problematic buyers', status: 'available' },
+    { 
+      title: 'List Items', 
+      icon: '📦', 
+      description: 'Add new products with delivery estimates', 
+      status: 'available',
+      onClick: () => setCurrentView('products')
+    },
+    { title: 'Manage Categories', icon: '🏷️', description: 'Organize products into categories', status: 'coming-soon' },
+    { title: 'View Orders', icon: '📋', description: 'See incoming orders from buyers', status: 'coming-soon' },
+    { title: 'Order Management', icon: '🔄', description: 'Update order status and tracking', status: 'coming-soon' },
+    { title: 'Buyer Management', icon: '🚩', description: 'Flag problematic buyers', status: 'coming-soon' },
     { title: 'Analytics', icon: '📊', description: 'View sales and performance metrics', status: 'coming-soon' }
   ];
 
@@ -60,13 +68,57 @@ const Dashboard = () => {
           justifyContent: 'space-between',
           alignItems: 'center'
         }}>
-          <div>
-            <h1 style={{ margin: 0, color: '#333', fontSize: '28px' }}>
-              {user?.role === 'seller' ? '🏪 Seller Dashboard' : '🛍️ Marketplace'}
-            </h1>
-            <p style={{ margin: '5px 0 0 0', color: '#666', fontSize: '16px' }}>
-              Welcome back, <strong>{user?.name}</strong>!
-            </p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+            <div>
+              <h1 
+                style={{ 
+                  margin: 0, 
+                  color: '#333', 
+                  fontSize: '28px',
+                  cursor: 'pointer'
+                }}
+                onClick={() => setCurrentView('dashboard')}
+              >
+                {user?.role === 'seller' ? '🏪 Seller Dashboard' : '🛍️ Marketplace'}
+              </h1>
+              <p style={{ margin: '5px 0 0 0', color: '#666', fontSize: '16px' }}>
+                Welcome back, <strong>{user?.name}</strong>!
+              </p>
+            </div>
+            {user?.role === 'seller' && (
+              <nav style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
+                <button
+                  onClick={() => setCurrentView('dashboard')}
+                  style={{
+                    background: currentView === 'dashboard' ? '#007bff' : 'transparent',
+                    color: currentView === 'dashboard' ? 'white' : '#666',
+                    border: '1px solid #007bff',
+                    padding: '8px 16px',
+                    borderRadius: '20px',
+                    cursor: 'pointer',
+                    fontSize: '14px',
+                    transition: 'all 0.3s ease'
+                  }}
+                >
+                  Dashboard
+                </button>
+                <button
+                  onClick={() => setCurrentView('products')}
+                  style={{
+                    background: currentView === 'products' ? '#007bff' : 'transparent',
+                    color: currentView === 'products' ? 'white' : '#666',
+                    border: '1px solid #007bff',
+                    padding: '8px 16px',
+                    borderRadius: '20px',
+                    cursor: 'pointer',
+                    fontSize: '14px',
+                    transition: 'all 0.3s ease'
+                  }}
+                >
+                  📦 My Products
+                </button>
+              </nav>
+            )}
           </div>
           <button 
             onClick={handleLogout}
@@ -80,6 +132,12 @@ const Dashboard = () => {
 
       {/* Main Content */}
       <div className="container" style={{ paddingTop: '40px', paddingBottom: '40px' }}>
+        
+        {currentView === 'products' && user?.role === 'seller' ? (
+          <ProductList />
+        ) : (
+          <>
+        
         
         {/* Profile Card */}
         <div style={{
@@ -158,6 +216,7 @@ const Dashboard = () => {
                 transition: 'all 0.3s ease',
                 position: 'relative'
               }}
+              onClick={feature.onClick}
               onMouseEnter={(e) => {
                 if (feature.status === 'available') {
                   e.target.style.transform = 'translateY(-5px)';
@@ -305,6 +364,8 @@ const Dashboard = () => {
             </p>
           </div>
         </div>
+        </>
+        )}
       </div>
     </div>
   );

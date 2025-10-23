@@ -1,0 +1,412 @@
+import React, { useState } from 'react';
+import { useAuth } from '../context/AuthContext';
+import axios from 'axios';
+
+const AddProduct = ({ onProductAdded, onClose }) => {
+  const { user } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [formData, setFormData] = useState({
+    title: '',
+    description: '',
+    price: '',
+    category: 'Other',
+    stock: '',
+    deliveryTime: {
+      min: '',
+      max: ''
+    },
+    images: [''],
+    tags: ''
+  });
+
+  const categories = [
+    'Electronics', 'Clothing', 'Books', 'Home & Garden', 
+    'Sports', 'Toys', 'Beauty', 'Food', 'Other'
+  ];
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    
+    if (name.includes('deliveryTime')) {
+      const field = name.split('.')[1];
+      setFormData(prev => ({
+        ...prev,
+        deliveryTime: {
+          ...prev.deliveryTime,
+          [field]: value
+        }
+      }));
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        [name]: value
+      }));
+    }
+    
+    // Clear error for this field
+    if (errors[name]) {
+      setErrors(prev => ({ ...prev, [name]: '' }));
+    }
+  };
+
+  const handleImageChange = (index, value) => {
+    const newImages = [...formData.images];
+    newImages[index] = value;
+    setFormData(prev => ({ ...prev, images: newImages }));
+  };
+
+  const addImageField = () => {
+    if (formData.images.length < 5) {
+      setFormData(prev => ({
+        ...prev,
+        images: [...prev.images, '']
+      }));
+    }
+  };
+
+  const removeImageField = (index) => {
+    if (formData.images.length > 1) {
+      const newImages = formData.images.filter((_, i) => i !== index);
+      setFormData(prev => ({ ...prev, images: newImages }));
+    }
+  };
+
+  const validateForm = () => {
+    const newErrors = {};
+
+    if (!formData.title.trim()) newErrors.title = 'Product title is required';
+    if (!formData.description.trim()) newErrors.description = 'Product description is required';
+    if (!formData.price || formData.price <= 0) newErrors.price = 'Valid price is required';
+    if (!formData.stock || formData.stock < 0) newErrors.stock = 'Valid stock quantity is required';
+    if (!formData.deliveryTime.min || formData.deliveryTime.min < 1) {
+      newErrors['deliveryTime.min'] = 'Minimum delivery time must be at least 1 day';
+    }
+    if (!formData.deliveryTime.max || formData.deliveryTime.max < 1) {
+      newErrors['deliveryTime.max'] = 'Maximum delivery time must be at least 1 day';
+    }
+    if (formData.deliveryTime.max < formData.deliveryTime.min) {
+      newErrors['deliveryTime.max'] = 'Maximum delivery time cannot be less than minimum';
+    }
+
+    return newErrors;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    const newErrors = validateForm();
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
+
+    setLoading(true);
+    setErrors({});
+
+    try {
+      const token = localStorage.getItem('token');
+      const productData = {
+        ...formData,
+        price: parseFloat(formData.price),
+        stock: parseInt(formData.stock),
+        deliveryTime: {
+          min: parseInt(formData.deliveryTime.min),
+          max: parseInt(formData.deliveryTime.max)
+        },
+        images: formData.images.filter(img => img.trim() !== ''),
+        tags: formData.tags ? formData.tags.split(',').map(tag => tag.trim()).filter(tag => tag) : []
+      };
+
+      const response = await axios.post('/api/products', productData, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.data.success) {
+        onProductAdded && onProductAdded(response.data.data);
+        onClose && onClose();
+        // Reset form
+        setFormData({
+          title: '',
+          description: '',
+          price: '',
+          category: 'Other',
+          stock: '',
+          deliveryTime: { min: '', max: '' },
+          images: [''],
+          tags: ''
+        });
+      }
+    } catch (error) {
+      const errorMessage = error.response?.data?.message || 'Failed to create product';
+      setErrors({ submit: errorMessage });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div style={{
+      position: 'fixed',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: 'rgba(0, 0, 0, 0.5)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      zIndex: 1000,
+      padding: '20px'
+    }}>
+      <div style={{
+        backgroundColor: 'white',
+        borderRadius: '15px',
+        padding: '30px',
+        maxWidth: '600px',
+        width: '100%',
+        maxHeight: '90vh',
+        overflowY: 'auto',
+        boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)'
+      }}>
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: '25px'
+        }}>
+          <h2 style={{ margin: 0, color: '#333' }}>📦 Add New Product</h2>
+          <button
+            onClick={onClose}
+            style={{
+              background: 'none',
+              border: 'none',
+              fontSize: '24px',
+              cursor: 'pointer',
+              color: '#666'
+            }}
+          >
+            ×
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+              Product Title *
+            </label>
+            <input
+              type="text"
+              name="title"
+              value={formData.title}
+              onChange={handleChange}
+              className="form-control"
+              placeholder="Enter product title"
+              maxLength="100"
+            />
+            {errors.title && <div className="error">{errors.title}</div>}
+          </div>
+
+          <div className="form-group">
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+              Description *
+            </label>
+            <textarea
+              name="description"
+              value={formData.description}
+              onChange={handleChange}
+              className="form-control"
+              placeholder="Describe your product"
+              rows="4"
+              maxLength="1000"
+            />
+            {errors.description && <div className="error">{errors.description}</div>}
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+            <div className="form-group">
+              <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+                Price ($) *
+              </label>
+              <input
+                type="number"
+                name="price"
+                value={formData.price}
+                onChange={handleChange}
+                className="form-control"
+                placeholder="0.00"
+                min="0"
+                step="0.01"
+              />
+              {errors.price && <div className="error">{errors.price}</div>}
+            </div>
+
+            <div className="form-group">
+              <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+                Stock Quantity *
+              </label>
+              <input
+                type="number"
+                name="stock"
+                value={formData.stock}
+                onChange={handleChange}
+                className="form-control"
+                placeholder="0"
+                min="0"
+              />
+              {errors.stock && <div className="error">{errors.stock}</div>}
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+              Category *
+            </label>
+            <select
+              name="category"
+              value={formData.category}
+              onChange={handleChange}
+              className="form-control"
+            >
+              {categories.map(cat => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+          </div>
+
+          <div style={{ marginBottom: '20px' }}>
+            <label style={{ display: 'block', marginBottom: '10px', fontWeight: '500' }}>
+              Delivery Time (Days) *
+            </label>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+              <div>
+                <input
+                  type="number"
+                  name="deliveryTime.min"
+                  value={formData.deliveryTime.min}
+                  onChange={handleChange}
+                  className="form-control"
+                  placeholder="Min days"
+                  min="1"
+                />
+                {errors['deliveryTime.min'] && <div className="error">{errors['deliveryTime.min']}</div>}
+              </div>
+              <div>
+                <input
+                  type="number"
+                  name="deliveryTime.max"
+                  value={formData.deliveryTime.max}
+                  onChange={handleChange}
+                  className="form-control"
+                  placeholder="Max days"
+                  min="1"
+                />
+                {errors['deliveryTime.max'] && <div className="error">{errors['deliveryTime.max']}</div>}
+              </div>
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+              Product Images (URLs)
+            </label>
+            {formData.images.map((image, index) => (
+              <div key={index} style={{ display: 'flex', marginBottom: '10px' }}>
+                <input
+                  type="url"
+                  value={image}
+                  onChange={(e) => handleImageChange(index, e.target.value)}
+                  className="form-control"
+                  placeholder="https://example.com/image.jpg"
+                  style={{ marginRight: '10px' }}
+                />
+                {formData.images.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removeImageField(index)}
+                    style={{
+                      padding: '10px',
+                      backgroundColor: '#dc3545',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '5px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            ))}
+            {formData.images.length < 5 && (
+              <button
+                type="button"
+                onClick={addImageField}
+                style={{
+                  padding: '10px 15px',
+                  backgroundColor: '#28a745',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '5px',
+                  cursor: 'pointer',
+                  fontSize: '14px'
+                }}
+              >
+                + Add Image
+              </button>
+            )}
+          </div>
+
+          <div className="form-group">
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
+              Tags (comma-separated)
+            </label>
+            <input
+              type="text"
+              name="tags"
+              value={formData.tags}
+              onChange={handleChange}
+              className="form-control"
+              placeholder="electronics, gadget, smartphone"
+            />
+          </div>
+
+          {errors.submit && (
+            <div className="error" style={{ marginBottom: '15px', textAlign: 'center' }}>
+              {errors.submit}
+            </div>
+          )}
+
+          <div style={{
+            display: 'flex',
+            gap: '15px',
+            justifyContent: 'flex-end',
+            marginTop: '25px'
+          }}>
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn btn-secondary"
+              style={{ padding: '12px 25px' }}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={loading}
+              style={{ padding: '12px 25px' }}
+            >
+              {loading ? 'Creating...' : 'Create Product'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+export default AddProduct;
