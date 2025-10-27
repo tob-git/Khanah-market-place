@@ -4,6 +4,8 @@ import { AuthProvider } from './context/AuthContext';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
+import SuperUserLogin from './pages/SuperUserLogin';
+import SuperUserDashboard from './pages/SuperUserDashboard';
 import ProtectedRoute from './components/ProtectedRoute';
 
 function App() {
@@ -14,6 +16,7 @@ function App() {
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/superuser/login" element={<SuperUserLogin />} />
             <Route 
               path="/dashboard" 
               element={
@@ -22,6 +25,15 @@ function App() {
                 </ProtectedRoute>
               } 
             />
+            <Route 
+              path="/superuser/dashboard" 
+              element={
+                <ProtectedRoute>
+                  <SuperUserDashboard />
+                </ProtectedRoute>
+              } 
+            />
+            <Route path="/superuser" element={<Navigate to="/superuser/login" />} />
             <Route path="/" element={<Navigate to="/login" />} />
           </Routes>
         </div>

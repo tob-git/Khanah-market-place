@@ -18,10 +18,9 @@ const productSchema = new mongoose.Schema({
     min: [0, 'Price cannot be negative']
   },
   category: {
-    type: String,
-    required: [true, 'Product category is required'],
-    enum: ['Electronics', 'Clothing', 'Books', 'Home & Garden', 'Sports', 'Toys', 'Beauty', 'Food', 'Other'],
-    default: 'Other'
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Category',
+    required: [true, 'Product category is required']
   },
   stock: {
     type: Number,

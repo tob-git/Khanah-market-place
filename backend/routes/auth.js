@@ -3,12 +3,15 @@ const { body, validationResult } = require('express-validator');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { protect } = require('../middleware/auth');
+const { validateSuperUser, isSuperUserInitialized } = require('../utils/superuser');
+const AuditLog = require('../models/AuditLog');
 
 const router = express.Router();
 
 // Generate JWT token
-const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, {
+const generateToken = (id, role = null) => {
+  const payload = role ? { id, role } : { id };
+  return jwt.sign(payload, process.env.JWT_SECRET, {
     expiresIn: '30d',
   });
 };
@@ -165,6 +168,93 @@ router.post('/logout', protect, (req, res) => {
     success: true,
     message: 'User logged out successfully'
   });
+});
+
+// @desc    Super user login
+// @route   POST /api/auth/superuser
+// @access  Public
+router.post('/superuser', [
+  body('username').notEmpty().withMessage('Username is required'),
+  body('password').notEmpty().withMessage('Password is required'),
+], async (req, res) => {
+  try {
+    // Check for validation errors
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Validation failed',
+        errors: errors.array()
+      });
+    }
+
+    // Check if super user is initialized
+    if (!isSuperUserInitialized()) {
+      return res.status(503).json({
+        success: false,
+        message: 'Super user is not configured'
+      });
+    }
+
+    const { username, password } = req.body;
+
+    // Validate credentials
+    const isValid = await validateSuperUser(username, password);
+
+    if (!isValid) {
+      // Log failed attempt
+      await AuditLog.create({
+        actorId: null,
+        actorType: 'superuser',
+        actorEmail: username,
+        action: 'SUPERUSER_LOGIN_FAILED',
+        entityType: 'System',
+        details: {
+          username,
+          reason: 'Invalid credentials'
+        },
+        ipAddress: req.ip || req.connection.remoteAddress
+      });
+
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid credentials'
+      });
+    }
+
+    // Generate token with superuser role
+    const token = generateToken('superuser', 'superuser');
+
+    // Log successful login
+    await AuditLog.create({
+      actorId: null,
+      actorType: 'superuser',
+      actorEmail: username,
+      action: 'SUPERUSER_LOGIN_SUCCESS',
+      entityType: 'System',
+      details: {
+        username
+      },
+      ipAddress: req.ip || req.connection.remoteAddress
+    });
+
+    res.json({
+      success: true,
+      message: 'Super user login successful',
+      data: {
+        username,
+        role: 'superuser',
+        token
+      }
+    });
+
+  } catch (error) {
+    console.error('Super user login error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
 });
 
 module.exports = router;

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
 
@@ -6,11 +6,13 @@ const AddProduct = ({ onProductAdded, onClose }) => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
+  const [categories, setCategories] = useState([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [formData, setFormData] = useState({
     title: '',
     description: '',
     price: '',
-    category: 'Other',
+    category: '',
     stock: '',
     deliveryTime: {
       min: '',
@@ -20,10 +22,28 @@ const AddProduct = ({ onProductAdded, onClose }) => {
     tags: ''
   });
 
-  const categories = [
-    'Electronics', 'Clothing', 'Books', 'Home & Garden', 
-    'Sports', 'Toys', 'Beauty', 'Food', 'Other'
-  ];
+  // Fetch categories on component mount
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const response = await axios.get('/api/categories/active');
+        if (response.data.success) {
+          setCategories(response.data.data);
+          // Set default category to first available if exists
+          if (response.data.data.length > 0) {
+            setFormData(prev => ({ ...prev, category: response.data.data[0]._id }));
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching categories:', error);
+        setErrors({ submit: 'Failed to load categories' });
+      } finally {
+        setCategoriesLoading(false);
+      }
+    };
+
+    fetchCategories();
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -133,7 +153,7 @@ const AddProduct = ({ onProductAdded, onClose }) => {
           title: '',
           description: '',
           price: '',
-          category: 'Other',
+          category: categories.length > 0 ? categories[0]._id : '',
           stock: '',
           deliveryTime: { min: '', max: '' },
           images: [''],
@@ -270,10 +290,17 @@ const AddProduct = ({ onProductAdded, onClose }) => {
               value={formData.category}
               onChange={handleChange}
               className="form-control"
+              disabled={categoriesLoading}
             >
-              {categories.map(cat => (
-                <option key={cat} value={cat}>{cat}</option>
-              ))}
+              {categoriesLoading ? (
+                <option>Loading categories...</option>
+              ) : categories.length === 0 ? (
+                <option>No categories available</option>
+              ) : (
+                categories.map(cat => (
+                  <option key={cat._id} value={cat._id}>{cat.name}</option>
+                ))
+              )}
             </select>
           </div>
 

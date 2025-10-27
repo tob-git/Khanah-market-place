@@ -153,6 +153,31 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // Login Super User
+  const loginSuperUser = async (formData) => {
+    const config = {
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    };
+
+    try {
+      const res = await axios.post(`${API_URL}/auth/superuser`, formData, config);
+      dispatch({
+        type: 'LOGIN_SUCCESS',
+        payload: res.data.data
+      });
+      return { success: true, message: res.data.message };
+    } catch (err) {
+      const error = err.response?.data?.message || 'Super user login failed';
+      dispatch({
+        type: 'LOGIN_FAIL',
+        payload: error
+      });
+      return { success: false, message: error };
+    }
+  };
+
   // Logout
   const logout = () => {
     dispatch({ type: 'LOGOUT' });
@@ -178,6 +203,7 @@ export const AuthProvider = ({ children }) => {
         error: state.error,
         register,
         login,
+        loginSuperUser,
         logout,
         clearErrors
       }}

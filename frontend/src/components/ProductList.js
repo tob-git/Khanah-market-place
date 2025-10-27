@@ -197,7 +197,7 @@ const ProductList = () => {
                     fontSize: '12px',
                     fontWeight: '500'
                   }}>
-                    {product.category}
+                    {product.category?.name || 'Unknown Category'}
                   </span>
                 </div>
                 <div style={{

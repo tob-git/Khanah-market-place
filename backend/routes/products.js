@@ -1,6 +1,7 @@
 const express = require('express');
 const { body, validationResult } = require('express-validator');
 const Product = require('../models/Product');
+const Category = require('../models/Category');
 const { protect } = require('../middleware/auth');
 
 const router = express.Router();
@@ -16,8 +17,8 @@ router.post('/', [
     .isLength({ max: 1000 }).withMessage('Description cannot exceed 1000 characters'),
   body('price').isNumeric().withMessage('Price must be a valid number')
     .custom(value => value >= 0).withMessage('Price cannot be negative'),
-  body('category').isIn(['Electronics', 'Clothing', 'Books', 'Home & Garden', 'Sports', 'Toys', 'Beauty', 'Food', 'Other'])
-    .withMessage('Invalid category'),
+  body('category').notEmpty().withMessage('Product category is required')
+    .isMongoId().withMessage('Invalid category ID'),
   body('stock').isInt({ min: 0 }).withMessage('Stock must be a non-negative integer'),
   body('deliveryTime.min').isInt({ min: 1 }).withMessage('Minimum delivery time must be at least 1 day'),
   body('deliveryTime.max').isInt({ min: 1 }).withMessage('Maximum delivery time must be at least 1 day'),
@@ -51,6 +52,21 @@ router.post('/', [
       });
     }
 
+    // Validate category exists and is active
+    const categoryDoc = await Category.findById(category);
+    if (!categoryDoc) {
+      return res.status(400).json({
+        success: false,
+        message: 'Selected category does not exist'
+      });
+    }
+    if (!categoryDoc.isActive) {
+      return res.status(400).json({
+        success: false,
+        message: 'Selected category is currently suspended'
+      });
+    }
+
     // Create product
     const product = await Product.create({
       title,
@@ -67,7 +83,7 @@ router.post('/', [
     res.status(201).json({
       success: true,
       message: 'Product created successfully',
-      data: product
+      data: await product.populate('category', 'name')
     });
 
   } catch (error) {
@@ -92,7 +108,9 @@ router.get('/seller', protect, async (req, res) => {
       });
     }
 
-    const products = await Product.find({ seller: req.user._id }).sort({ createdAt: -1 });
+    const products = await Product.find({ seller: req.user._id })
+      .populate('category', 'name')
+      .sort({ createdAt: -1 });
 
     res.json({
       success: true,
@@ -118,8 +136,7 @@ router.put('/:id', [
   body('description').optional().isLength({ max: 1000 }).withMessage('Description cannot exceed 1000 characters'),
   body('price').optional().isNumeric().withMessage('Price must be a valid number')
     .custom(value => value >= 0).withMessage('Price cannot be negative'),
-  body('category').optional().isIn(['Electronics', 'Clothing', 'Books', 'Home & Garden', 'Sports', 'Toys', 'Beauty', 'Food', 'Other'])
-    .withMessage('Invalid category'),
+  body('category').optional().isMongoId().withMessage('Invalid category ID'),
   body('stock').optional().isInt({ min: 0 }).withMessage('Stock must be a non-negative integer'),
 ], async (req, res) => {
   try {
@@ -151,13 +168,21 @@ router.put('/:id', [
       });
     }
 
-    // Validate delivery time if provided
-    const deliveryTime = req.body.deliveryTime;
-    if (deliveryTime && deliveryTime.max < deliveryTime.min) {
-      return res.status(400).json({
-        success: false,
-        message: 'Maximum delivery time cannot be less than minimum delivery time'
-      });
+    // Validate category if provided
+    if (req.body.category) {
+      const categoryDoc = await Category.findById(req.body.category);
+      if (!categoryDoc) {
+        return res.status(400).json({
+          success: false,
+          message: 'Selected category does not exist'
+        });
+      }
+      if (!categoryDoc.isActive) {
+        return res.status(400).json({
+          success: false,
+          message: 'Selected category is currently suspended'
+        });
+      }
     }
 
     // Update product

@@ -2,10 +2,14 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const dotenv = require('dotenv');
+const { initializeSuperUser } = require('./utils/superuser');
+const { initializeCategories } = require('./scripts/initCategories');
 
 // Import routes
 const authRoutes = require('./routes/auth');
 const productRoutes = require('./routes/products');
+const superuserRoutes = require('./routes/superuser');
+const categoryRoutes = require('./routes/categories');
 
 // Load environment variables
 dotenv.config();
@@ -21,12 +25,23 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/marketpla
   useNewUrlParser: true,
   useUnifiedTopology: true,
 })
-.then(() => console.log('MongoDB connected'))
+.then(async () => {
+  console.log('MongoDB connected');
+  
+  // Initialize super user after DB connection
+  await initializeSuperUser();
+
+  // Initialize default categories
+  await initializeCategories();
+})
 .catch(err => console.log('MongoDB connection error:', err));
 
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
+app.use('/api/superuser', superuserRoutes);
+app.use('/api/categories', categoryRoutes);
+app.use('/api/superuser/categories', categoryRoutes);
 
 // Basic route
 app.get('/', (req, res) => {
