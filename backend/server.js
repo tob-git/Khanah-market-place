@@ -4,6 +4,7 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const { initializeSuperUser } = require('./utils/superuser');
 const { initializeCategories } = require('./scripts/initCategories');
+const { initializeLocations } = require('./scripts/initLocations');
 
 // Import routes
 const authRoutes = require('./routes/auth');
@@ -11,6 +12,7 @@ const productRoutes = require('./routes/products');
 const superuserRoutes = require('./routes/superuser');
 const categoryRoutes = require('./routes/categories');
 const orderRoutes = require('./routes/orders');
+const locationRoutes = require('./routes/locations');
 
 // Load environment variables
 dotenv.config();
@@ -34,6 +36,9 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/marketpla
 
   // Initialize default categories
   await initializeCategories();
+
+  // Initialize default locations (Egyptian governorates and cities)
+  await initializeLocations();
 })
 .catch(err => console.log('MongoDB connection error:', err));
 
@@ -44,6 +49,7 @@ app.use('/api/superuser', superuserRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/superuser/categories', categoryRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/locations', locationRoutes);
 
 // Basic route
 app.get('/', (req, res) => {

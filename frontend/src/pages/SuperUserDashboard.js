@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
+import SuperUserLocations from './SuperUserLocations';
 import './SuperUserDashboard.css';
 
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
@@ -269,6 +270,7 @@ const SuperUserDashboard = () => {
             { id: 'users', label: 'Users', icon: '👥' },
             { id: 'products', label: 'Products', icon: '📦' },
             { id: 'categories', label: 'Categories', icon: '🏷️' },
+            { id: 'locations', label: 'Locations', icon: '📍' },
             { id: 'audit', label: 'Audit Logs', icon: '📋' }
           ].map(tab => (
             <button
@@ -733,6 +735,9 @@ const SuperUserDashboard = () => {
                 </table>
               </div>
             )}
+
+            {/* Locations Tab */}
+            {activeTab === 'locations' && <SuperUserLocations token={token} />}
 
             {/* Audit Logs Tab */}
             {activeTab === 'audit' && (

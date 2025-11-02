@@ -2,6 +2,7 @@ const express = require('express');
 const { body, validationResult } = require('express-validator');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const Location = require('../models/Location');
 const { protect } = require('../middleware/auth');
 const { validateSuperUser, isSuperUserInitialized } = require('../utils/superuser');
 const AuditLog = require('../models/AuditLog');
@@ -13,6 +14,37 @@ const generateToken = (id, role = null) => {
   const payload = role ? { id, role } : { id };
   return jwt.sign(payload, process.env.JWT_SECRET, {
     expiresIn: '30d',
+  });
+};
+
+// Helper function to validate and mark addresses
+const validateAddresses = async (addresses) => {
+  if (!addresses || addresses.length === 0) {
+    return addresses;
+  }
+
+  // Get all active locations
+  const activeLocations = await Location.find({ isActive: true });
+  const locationMap = {};
+  
+  activeLocations.forEach(loc => {
+    locationMap[loc.governorate] = loc.cities;
+  });
+
+  // Mark addresses with invalid governorates or cities
+  return addresses.map(address => {
+    const isValidGovernorate = locationMap.hasOwnProperty(address.governorate);
+    const isValidCity = isValidGovernorate && locationMap[address.governorate].includes(address.city);
+    
+    return {
+      ...address.toObject ? address.toObject() : address,
+      isDeactivated: !isValidGovernorate || !isValidCity,
+      deactivationReason: !isValidGovernorate 
+        ? 'Governorate is no longer available'
+        : !isValidCity 
+        ? 'City is no longer available in this governorate'
+        : null
+    };
   });
 };
 
@@ -141,6 +173,9 @@ router.get('/profile', protect, async (req, res) => {
     // req.user is already populated by the middleware
     const user = req.user;
     
+    // Validate addresses against active locations
+    const validatedAddresses = await validateAddresses(user.addresses);
+    
     res.json({
       success: true,
       data: {
@@ -148,7 +183,7 @@ router.get('/profile', protect, async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
-        addresses: user.addresses || [],
+        addresses: validatedAddresses,
         createdAt: user.createdAt
       }
     });
@@ -184,49 +219,8 @@ router.put('/profile', protect, async (req, res) => {
 
     await user.save();
 
-    res.json({
-      success: true,
-      message: 'Profile updated successfully',
-      data: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        addresses: user.addresses || [],
-        createdAt: user.createdAt
-      }
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({
-      success: false,
-      message: 'Server error'
-    });
-  }
-});
-
-// @desc    Update user profile
-// @route   PUT /api/auth/profile
-// @access  Private
-router.put('/profile', protect, async (req, res) => {
-  try {
-    const { addresses } = req.body;
-    
-    const user = await User.findById(req.user._id);
-    
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'User not found'
-      });
-    }
-
-    // Update addresses if provided
-    if (addresses !== undefined) {
-      user.addresses = addresses;
-    }
-
-    await user.save();
+    // Validate addresses before sending response
+    const validatedAddresses = await validateAddresses(user.addresses);
 
     res.json({
       success: true,
@@ -236,7 +230,7 @@ router.put('/profile', protect, async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
-        addresses: user.addresses || [],
+        addresses: validatedAddresses,
         createdAt: user.createdAt
       }
     });

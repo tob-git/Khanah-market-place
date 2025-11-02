@@ -29,13 +29,16 @@ const Checkout = () => {
       setLoading(true);
       const response = await authAPI.getProfile();
       const userAddresses = response.data.data.addresses || [];
-      setAddresses(userAddresses);
       
-      // Auto-select default address
-      const defaultAddress = userAddresses.find(addr => addr.isDefault);
+      // Filter out deactivated addresses
+      const activeAddresses = userAddresses.filter(addr => !addr.isDeactivated);
+      setAddresses(activeAddresses);
+      
+      // Auto-select default address (if it's active)
+      const defaultAddress = activeAddresses.find(addr => addr.isDefault);
       if (defaultAddress) {
-        setSelectedAddress(userAddresses.indexOf(defaultAddress));
-      } else if (userAddresses.length > 0) {
+        setSelectedAddress(activeAddresses.indexOf(defaultAddress));
+      } else if (activeAddresses.length > 0) {
         setSelectedAddress(0);
       }
     } catch (error) {

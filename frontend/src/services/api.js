@@ -74,4 +74,10 @@ export const orderAPI = {
   cancelOrder: (id) => api.patch(`/orders/${id}/cancel`),
 };
 
+// Location API calls
+export const locationAPI = {
+  getAllLocations: () => api.get('/locations'),
+  getGovernorate: (governorate) => api.get(`/locations/${governorate}`),
+};
+
 export default api;

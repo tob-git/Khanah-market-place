@@ -1,37 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { authAPI } from '../services/api';
-
-const EGYPTIAN_GOVERNORATES = {
-  'Cairo': ['Nasr City', 'Heliopolis', 'Maadi', 'Zamalek', 'Downtown', 'New Cairo', '6th of October', 'Obour City'],
-  'Alexandria': ['Montaza', 'Miami', 'Smouha', 'Sidi Gaber', 'Sporting', 'Agami'],
-  'Giza': ['Dokki', 'Mohandessin', 'Haram', '6th of October City', 'Sheikh Zayed'],
-  'Qalyubia': ['Banha', 'Shubra El-Kheima', 'Qalyub', 'Khanka'],
-  'Port Said': ['Port Said City', 'Port Fouad'],
-  'Suez': ['Suez City', 'Ain Sokhna'],
-  'Dakahlia': ['Mansoura', 'Talkha', 'Mit Ghamr', 'Dekernes'],
-  'Sharqia': ['Zagazig', '10th of Ramadan City', 'Belbeis'],
-  'Monufia': ['Shibin El Kom', 'Menouf', 'Ashmoun'],
-  'Gharbia': ['Tanta', 'Mahalla El Kubra', 'Kafr El Zayat'],
-  'Beheira': ['Damanhour', 'Kafr El Dawwar', 'Rashid'],
-  'Kafr El Sheikh': ['Kafr El Sheikh City', 'Desouk', 'Fuwwah'],
-  'Ismailia': ['Ismailia City', 'Fayed', 'Qantara'],
-  'Damietta': ['Damietta City', 'New Damietta', 'Ras El Bar'],
-  'Faiyum': ['Faiyum City', 'Ibsheway', 'Tamiya'],
-  'Beni Suef': ['Beni Suef City', 'New Beni Suef', 'Biba'],
-  'Minya': ['Minya City', 'Mallawi', 'Samalut'],
-  'Asyut': ['Asyut City', 'New Asyut', 'Manfalut'],
-  'Sohag': ['Sohag City', 'Akhmim', 'Girga'],
-  'Qena': ['Qena City', 'Nag Hammadi', 'Qus'],
-  'Aswan': ['Aswan City', 'Kom Ombo', 'Edfu'],
-  'Luxor': ['Luxor City', 'Karnak', 'West Bank'],
-  'Red Sea': ['Hurghada', 'Safaga', 'Marsa Alam', 'El Gouna'],
-  'New Valley': ['Kharga', 'Dakhla', 'Farafra'],
-  'Matrouh': ['Marsa Matrouh', 'El Alamein', 'Siwa'],
-  'North Sinai': ['Arish', 'Sheikh Zuweid', 'Rafah'],
-  'South Sinai': ['Sharm El Sheikh', 'Dahab', 'Nuweiba', 'Taba']
-};
+import { authAPI, locationAPI } from '../services/api';
 
 const UserProfile = () => {
   const navigate = useNavigate();
@@ -42,6 +12,7 @@ const UserProfile = () => {
   const [addresses, setAddresses] = useState([]);
   const [showAddressForm, setShowAddressForm] = useState(false);
   const [editingAddressIndex, setEditingAddressIndex] = useState(null);
+  const [governorates, setGovernorates] = useState({});
   const [newAddress, setNewAddress] = useState({
     label: '',
     fullName: '',
@@ -58,7 +29,19 @@ const UserProfile = () => {
 
   useEffect(() => {
     fetchProfile();
+    fetchLocations();
   }, []);
+
+  const fetchLocations = async () => {
+    try {
+      const response = await locationAPI.getAllLocations();
+      setGovernorates(response.data.data);
+    } catch (error) {
+      console.error('Error fetching locations:', error);
+      // Fallback to empty object if API fails
+      setGovernorates({});
+    }
+  };
 
   const fetchProfile = async () => {
     try {
@@ -468,7 +451,7 @@ const UserProfile = () => {
                     }}
                   >
                     <option value="">Select Governorate</option>
-                    {Object.keys(EGYPTIAN_GOVERNORATES).sort().map(gov => (
+                    {Object.keys(governorates).sort().map(gov => (
                       <option key={gov} value={gov}>{gov}</option>
                     ))}
                   </select>
@@ -493,7 +476,7 @@ const UserProfile = () => {
                     }}
                   >
                     <option value="">Select City</option>
-                    {newAddress.governorate && EGYPTIAN_GOVERNORATES[newAddress.governorate].map(city => (
+                    {newAddress.governorate && governorates[newAddress.governorate]?.map(city => (
                       <option key={city} value={city}>{city}</option>
                     ))}
                   </select>
@@ -673,14 +656,30 @@ const UserProfile = () => {
                 <div
                   key={index}
                   style={{
-                    background: address.isDefault ? '#f0f9ff' : 'white',
-                    border: address.isDefault ? '2px solid #007bff' : '1px solid #e5e7eb',
+                    background: address.isDeactivated ? '#fff1f2' : address.isDefault ? '#f0f9ff' : 'white',
+                    border: address.isDeactivated ? '2px solid #fca5a5' : address.isDefault ? '2px solid #007bff' : '1px solid #e5e7eb',
                     borderRadius: '12px',
                     padding: '20px',
-                    position: 'relative'
+                    position: 'relative',
+                    opacity: address.isDeactivated ? 0.85 : 1
                   }}
                 >
-                  {address.isDefault && (
+                  {address.isDeactivated && (
+                    <div style={{
+                      position: 'absolute',
+                      top: '16px',
+                      right: '16px',
+                      background: '#dc2626',
+                      color: 'white',
+                      padding: '4px 12px',
+                      borderRadius: '12px',
+                      fontSize: '12px',
+                      fontWeight: '600'
+                    }}>
+                      ⚠️ Unavailable
+                    </div>
+                  )}
+                  {address.isDefault && !address.isDeactivated && (
                     <div style={{
                       position: 'absolute',
                       top: '16px',
@@ -693,6 +692,29 @@ const UserProfile = () => {
                       fontWeight: '600'
                     }}>
                       Default
+                    </div>
+                  )}
+
+                  {address.isDeactivated && (
+                    <div style={{
+                      background: '#fee2e2',
+                      border: '1px solid #fca5a5',
+                      borderRadius: '8px',
+                      padding: '12px',
+                      marginBottom: '12px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px'
+                    }}>
+                      <span style={{ fontSize: '20px' }}>⚠️</span>
+                      <div>
+                        <p style={{ margin: 0, color: '#991b1b', fontSize: '13px', fontWeight: '600' }}>
+                          This address is no longer available
+                        </p>
+                        <p style={{ margin: '4px 0 0 0', color: '#dc2626', fontSize: '12px' }}>
+                          {address.deactivationReason || 'The location has been deactivated by administrators'}
+                        </p>
+                      </div>
                     </div>
                   )}
 
@@ -728,7 +750,7 @@ const UserProfile = () => {
                   </div>
 
                   <div style={{ display: 'flex', gap: '8px', marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #e5e7eb' }}>
-                    {!address.isDefault && (
+                    {!address.isDefault && !address.isDeactivated && (
                       <button
                         onClick={() => handleSetDefaultAddress(index)}
                         disabled={saving}

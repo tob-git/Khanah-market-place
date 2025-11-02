@@ -23,7 +23,7 @@ const auditLogSchema = new mongoose.Schema({
   entityType: {
     type: String,
     required: true,
-    enum: ['User', 'Product', 'Order', 'Category', 'Flag', 'Comment', 'Coupon', 'System']
+    enum: ['User', 'Product', 'Order', 'Category', 'Flag', 'Comment', 'Coupon', 'System', 'Location']
   },
   entityId: {
     type: mongoose.Schema.Types.ObjectId,

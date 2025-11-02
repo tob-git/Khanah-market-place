@@ -5,6 +5,7 @@ const User = require('../models/User');
 const Product = require('../models/Product');
 const Category = require('../models/Category');
 const AuditLog = require('../models/AuditLog');
+const Location = require('../models/Location');
 
 const router = express.Router();
 
@@ -602,6 +603,311 @@ router.get('/system/activity', async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Server error while fetching activity'
+    });
+  }
+});
+
+// ==================== LOCATIONS MANAGEMENT ====================
+
+// @desc    Get all locations (governorates and cities)
+// @route   GET /api/superuser/locations
+// @access  Super User
+router.get('/locations', async (req, res) => {
+  try {
+    const { search, isActive } = req.query;
+    const query = {};
+
+    // Search by governorate name
+    if (search) {
+      query.governorate = { $regex: search, $options: 'i' };
+    }
+
+    // Filter by active status
+    if (isActive !== undefined) {
+      query.isActive = isActive === 'true';
+    }
+
+    const locations = await Location.find(query).sort({ governorate: 1 });
+
+    res.json({
+      success: true,
+      data: locations
+    });
+  } catch (error) {
+    console.error('Error fetching locations:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while fetching locations'
+    });
+  }
+});
+
+// @desc    Add a new governorate
+// @route   POST /api/superuser/locations
+// @access  Super User
+router.post('/locations', async (req, res) => {
+  try {
+    const { governorate, cities } = req.body;
+
+    if (!governorate || !governorate.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Governorate name is required'
+      });
+    }
+
+    // Check if governorate already exists
+    const existing = await Location.findOne({ 
+      governorate: { $regex: new RegExp(`^${governorate}$`, 'i') } 
+    });
+
+    if (existing) {
+      return res.status(400).json({
+        success: false,
+        message: 'Governorate already exists'
+      });
+    }
+
+    const location = await Location.create({
+      governorate: governorate.trim(),
+      cities: cities || [],
+      isActive: true
+    });
+
+    // Create audit log
+    await createAuditLog(
+      'LOCATION_ADDED',
+      'Location',
+      location._id,
+      { governorate: location.governorate, citiesCount: location.cities.length },
+      req
+    );
+
+    res.status(201).json({
+      success: true,
+      message: 'Governorate added successfully',
+      data: location
+    });
+  } catch (error) {
+    console.error('Error adding location:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while adding location'
+    });
+  }
+});
+
+// @desc    Update a governorate
+// @route   PUT /api/superuser/locations/:id
+// @access  Super User
+router.put('/locations/:id', async (req, res) => {
+  try {
+    const { governorate, cities, isActive } = req.body;
+
+    const location = await Location.findById(req.params.id);
+
+    if (!location) {
+      return res.status(404).json({
+        success: false,
+        message: 'Location not found'
+      });
+    }
+
+    const oldData = { 
+      governorate: location.governorate, 
+      citiesCount: location.cities.length,
+      isActive: location.isActive
+    };
+
+    // Update fields
+    if (governorate !== undefined && governorate.trim()) {
+      location.governorate = governorate.trim();
+    }
+    if (cities !== undefined && Array.isArray(cities)) {
+      location.cities = cities;
+    }
+    if (isActive !== undefined) {
+      location.isActive = isActive;
+    }
+
+    await location.save();
+
+    // Create audit log
+    await createAuditLog(
+      'LOCATION_UPDATED',
+      'Location',
+      location._id,
+      { 
+        oldData,
+        newData: { 
+          governorate: location.governorate, 
+          citiesCount: location.cities.length,
+          isActive: location.isActive
+        }
+      },
+      req
+    );
+
+    res.json({
+      success: true,
+      message: 'Location updated successfully',
+      data: location
+    });
+  } catch (error) {
+    console.error('Error updating location:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while updating location'
+    });
+  }
+});
+
+// @desc    Add a city to a governorate
+// @route   POST /api/superuser/locations/:id/cities
+// @access  Super User
+router.post('/locations/:id/cities', async (req, res) => {
+  try {
+    const { city } = req.body;
+
+    if (!city || !city.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'City name is required'
+      });
+    }
+
+    const location = await Location.findById(req.params.id);
+
+    if (!location) {
+      return res.status(404).json({
+        success: false,
+        message: 'Location not found'
+      });
+    }
+
+    // Check if city already exists
+    if (location.cities.includes(city.trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'City already exists in this governorate'
+      });
+    }
+
+    location.cities.push(city.trim());
+    await location.save();
+
+    // Create audit log
+    await createAuditLog(
+      'CITY_ADDED',
+      'Location',
+      location._id,
+      { governorate: location.governorate, city: city.trim() },
+      req
+    );
+
+    res.json({
+      success: true,
+      message: 'City added successfully',
+      data: location
+    });
+  } catch (error) {
+    console.error('Error adding city:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while adding city'
+    });
+  }
+});
+
+// @desc    Remove a city from a governorate
+// @route   DELETE /api/superuser/locations/:id/cities/:cityName
+// @access  Super User
+router.delete('/locations/:id/cities/:cityName', async (req, res) => {
+  try {
+    const location = await Location.findById(req.params.id);
+
+    if (!location) {
+      return res.status(404).json({
+        success: false,
+        message: 'Location not found'
+      });
+    }
+
+    const cityName = decodeURIComponent(req.params.cityName);
+    const cityIndex = location.cities.indexOf(cityName);
+
+    if (cityIndex === -1) {
+      return res.status(404).json({
+        success: false,
+        message: 'City not found in this governorate'
+      });
+    }
+
+    location.cities.splice(cityIndex, 1);
+    await location.save();
+
+    // Create audit log
+    await createAuditLog(
+      'CITY_REMOVED',
+      'Location',
+      location._id,
+      { governorate: location.governorate, city: cityName },
+      req
+    );
+
+    res.json({
+      success: true,
+      message: 'City removed successfully',
+      data: location
+    });
+  } catch (error) {
+    console.error('Error removing city:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while removing city'
+    });
+  }
+});
+
+// @desc    Delete a governorate
+// @route   DELETE /api/superuser/locations/:id
+// @access  Super User
+router.delete('/locations/:id', async (req, res) => {
+  try {
+    const location = await Location.findById(req.params.id);
+
+    if (!location) {
+      return res.status(404).json({
+        success: false,
+        message: 'Location not found'
+      });
+    }
+
+    const locationData = {
+      governorate: location.governorate,
+      citiesCount: location.cities.length
+    };
+
+    await Location.findByIdAndDelete(req.params.id);
+
+    // Create audit log
+    await createAuditLog(
+      'LOCATION_DELETED',
+      'Location',
+      req.params.id,
+      locationData,
+      req
+    );
+
+    res.json({
+      success: true,
+      message: 'Location deleted successfully'
+    });
+  } catch (error) {
+    console.error('Error deleting location:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while deleting location'
     });
   }
 });
