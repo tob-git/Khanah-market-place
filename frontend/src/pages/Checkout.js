@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
-import { authAPI } from '../services/api';
+import { authAPI, orderAPI } from '../services/api';
 
 const Checkout = () => {
   const navigate = useNavigate();
@@ -80,28 +80,28 @@ const Checkout = () => {
     setProcessing(true);
 
     try {
-      // Simulate order placement
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      const orderData = {
+        items: items.map(item => ({
+          productId: item._id,
+          quantity: item.quantity,
+          price: item.price
+        })),
+        deliveryAddress: addresses[selectedAddress],
+        paymentMethod,
+        subtotal: totalPrice,
+        shippingCost: calculateShipping(),
+        taxAmount: calculateTax(),
+        totalAmount: calculateTotal()
+      };
 
-      // Here you would normally make an API call to create the order
-      // const orderData = {
-      //   items: items.map(item => ({
-      //     productId: item._id,
-      //     quantity: item.quantity,
-      //     price: item.price
-      //   })),
-      //   deliveryAddress: addresses[selectedAddress],
-      //   paymentMethod,
-      //   totalAmount: calculateTotal()
-      // };
-      // await orderAPI.createOrder(orderData);
+      await orderAPI.createOrder(orderData);
 
       clearCart();
       alert('Order placed successfully! 🎉');
       navigate('/dashboard');
     } catch (error) {
       console.error('Error placing order:', error);
-      alert('Failed to place order. Please try again.');
+      alert(error.response?.data?.message || 'Failed to place order. Please try again.');
     } finally {
       setProcessing(false);
     }

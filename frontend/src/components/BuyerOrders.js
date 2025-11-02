@@ -1,0 +1,292 @@
+import React, { useState, useEffect } from 'react';
+import { orderAPI } from '../services/api';
+
+const BuyerOrders = () => {
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedOrder, setSelectedOrder] = useState(null);
+
+  useEffect(() => {
+    fetchOrders();
+  }, []);
+
+  const fetchOrders = async () => {
+    try {
+      setLoading(true);
+      const response = await orderAPI.getBuyerOrders();
+      setOrders(response.data.data);
+    } catch (error) {
+      console.error('Error fetching orders:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCancelOrder = async (orderId) => {
+    if (!window.confirm('Are you sure you want to cancel this order?')) return;
+
+    try {
+      await orderAPI.cancelOrder(orderId);
+      fetchOrders();
+      alert('Order cancelled successfully');
+    } catch (error) {
+      console.error('Error cancelling order:', error);
+      alert(error.response?.data?.message || 'Failed to cancel order');
+    }
+  };
+
+  const formatPrice = (price) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(price);
+  };
+
+  const formatDate = (dateString) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const getStatusColor = (status) => {
+    const colors = {
+      pending: '#fbbf24',
+      confirmed: '#60a5fa',
+      processing: '#8b5cf6',
+      shipped: '#3b82f6',
+      delivered: '#10b981',
+      cancelled: '#ef4444'
+    };
+    return colors[status] || '#6b7280';
+  };
+
+  const getStatusBgColor = (status) => {
+    const colors = {
+      pending: '#fef3c7',
+      confirmed: '#dbeafe',
+      processing: '#ede9fe',
+      shipped: '#dbeafe',
+      delivered: '#d1fae5',
+      cancelled: '#fee2e2'
+    };
+    return colors[status] || '#f3f4f6';
+  };
+
+  if (loading) {
+    return (
+      <div style={{ textAlign: 'center', padding: '60px' }}>
+        <div style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
+        <p style={{ color: '#6b7280' }}>Loading your orders...</p>
+      </div>
+    );
+  }
+
+  if (orders.length === 0) {
+    return (
+      <div style={{
+        background: 'white',
+        borderRadius: '12px',
+        padding: '60px 30px',
+        textAlign: 'center',
+        border: '1px solid #e5e7eb'
+      }}>
+        <div style={{ fontSize: '64px', marginBottom: '20px' }}>📦</div>
+        <h3 style={{ color: '#1f2937', marginBottom: '10px', fontSize: '20px', fontWeight: '600' }}>
+          No Orders Yet
+        </h3>
+        <p style={{ color: '#6b7280', margin: 0, fontSize: '15px' }}>
+          Start shopping to see your orders here!
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <h2 style={{ margin: '0 0 24px 0', color: '#1f2937', fontSize: '24px', fontWeight: '600' }}>
+        My Orders ({orders.length})
+      </h2>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        {orders.map((order) => (
+          <div
+            key={order._id}
+            style={{
+              background: 'white',
+              borderRadius: '12px',
+              border: '1px solid #e5e7eb',
+              overflow: 'hidden'
+            }}
+          >
+            {/* Order Header */}
+            <div style={{
+              padding: '20px',
+              background: '#f9fafb',
+              borderBottom: '1px solid #e5e7eb'
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                <div>
+                  <h4 style={{ margin: '0 0 4px 0', color: '#1f2937', fontSize: '16px', fontWeight: '600' }}>
+                    Order #{order.orderNumber}
+                  </h4>
+                  <p style={{ margin: 0, color: '#6b7280', fontSize: '13px' }}>
+                    Placed on {formatDate(order.createdAt)}
+                  </p>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <span style={{
+                    padding: '6px 12px',
+                    background: getStatusBgColor(order.status),
+                    color: getStatusColor(order.status),
+                    borderRadius: '16px',
+                    fontSize: '13px',
+                    fontWeight: '600',
+                    textTransform: 'capitalize'
+                  }}>
+                    {order.status}
+                  </span>
+                  <span style={{
+                    fontSize: '18px',
+                    fontWeight: '700',
+                    color: '#1f2937'
+                  }}>
+                    {formatPrice(order.totalAmount)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Order Items */}
+            <div style={{ padding: '20px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '16px' }}>
+                {order.items.map((item, index) => (
+                  <div
+                    key={index}
+                    style={{
+                      display: 'flex',
+                      gap: '16px',
+                      padding: '12px',
+                      background: '#f9fafb',
+                      borderRadius: '8px'
+                    }}
+                  >
+                    <div style={{
+                      width: '60px',
+                      height: '60px',
+                      background: 'linear-gradient(135deg, #e5e7eb 0%, #d1d5db 100%)',
+                      borderRadius: '8px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '24px',
+                      flexShrink: 0
+                    }}>
+                      📦
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <h5 style={{
+                        margin: '0 0 4px 0',
+                        color: '#1f2937',
+                        fontSize: '14px',
+                        fontWeight: '600',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap'
+                      }}>
+                        {item.productName}
+                      </h5>
+                      <p style={{ margin: 0, color: '#6b7280', fontSize: '13px' }}>
+                        Quantity: {item.quantity} × {formatPrice(item.price)}
+                      </p>
+                    </div>
+                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                      <p style={{
+                        margin: 0,
+                        color: '#1f2937',
+                        fontSize: '14px',
+                        fontWeight: '600'
+                      }}>
+                        {formatPrice(item.subtotal)}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Delivery Address */}
+              <div style={{
+                padding: '16px',
+                background: '#f9fafb',
+                borderRadius: '8px',
+                marginBottom: '16px'
+              }}>
+                <h5 style={{ margin: '0 0 8px 0', color: '#1f2937', fontSize: '14px', fontWeight: '600' }}>
+                  📍 Delivery Address
+                </h5>
+                <p style={{ margin: 0, color: '#6b7280', fontSize: '13px', lineHeight: '1.6' }}>
+                  <strong>{order.deliveryAddress.fullName}</strong> • {order.deliveryAddress.phone}
+                  <br />
+                  {order.deliveryAddress.street}
+                  {order.deliveryAddress.building && `, Building ${order.deliveryAddress.building}`}
+                  {order.deliveryAddress.floor && `, Floor ${order.deliveryAddress.floor}`}
+                  {order.deliveryAddress.apartment && `, Apt ${order.deliveryAddress.apartment}`}
+                  <br />
+                  {order.deliveryAddress.city}, {order.deliveryAddress.governorate}
+                </p>
+              </div>
+
+              {/* Order Summary */}
+              <div style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '16px',
+                background: '#f9fafb',
+                borderRadius: '8px'
+              }}>
+                <div style={{ fontSize: '13px', color: '#6b7280' }}>
+                  <div>Subtotal: {formatPrice(order.subtotal)}</div>
+                  <div>Shipping: {formatPrice(order.shippingCost)}</div>
+                  <div>Tax: {formatPrice(order.taxAmount)}</div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Total</div>
+                  <div style={{ fontSize: '20px', fontWeight: '700', color: '#28a745' }}>
+                    {formatPrice(order.totalAmount)}
+                  </div>
+                </div>
+              </div>
+
+              {/* Actions */}
+              {['pending', 'confirmed'].includes(order.status) && (
+                <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'flex-end' }}>
+                  <button
+                    onClick={() => handleCancelOrder(order._id)}
+                    style={{
+                      background: '#dc2626',
+                      color: 'white',
+                      border: 'none',
+                      padding: '10px 20px',
+                      borderRadius: '8px',
+                      cursor: 'pointer',
+                      fontSize: '14px',
+                      fontWeight: '500'
+                    }}
+                  >
+                    Cancel Order
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export default BuyerOrders;

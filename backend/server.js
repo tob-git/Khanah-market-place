@@ -10,6 +10,7 @@ const authRoutes = require('./routes/auth');
 const productRoutes = require('./routes/products');
 const superuserRoutes = require('./routes/superuser');
 const categoryRoutes = require('./routes/categories');
+const orderRoutes = require('./routes/orders');
 
 // Load environment variables
 dotenv.config();
@@ -42,6 +43,7 @@ app.use('/api/products', productRoutes);
 app.use('/api/superuser', superuserRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/superuser/categories', categoryRoutes);
+app.use('/api/orders', orderRoutes);
 
 // Basic route
 app.get('/', (req, res) => {

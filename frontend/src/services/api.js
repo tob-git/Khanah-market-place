@@ -64,4 +64,14 @@ export const productAPI = {
   deleteProduct: (id) => api.delete(`/products/${id}`),
 };
 
+// Order API calls
+export const orderAPI = {
+  createOrder: (orderData) => api.post('/orders', orderData),
+  getBuyerOrders: () => api.get('/orders/buyer'),
+  getSellerOrders: () => api.get('/orders/seller'),
+  getOrderById: (id) => api.get(`/orders/${id}`),
+  updateOrderStatus: (id, statusData) => api.patch(`/orders/${id}/status`, statusData),
+  cancelOrder: (id) => api.patch(`/orders/${id}/cancel`),
+};
+
 export default api;

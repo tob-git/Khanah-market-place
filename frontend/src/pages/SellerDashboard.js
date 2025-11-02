@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import ProductList from '../components/ProductList';
+import SellerOrders from '../components/SellerOrders';
 
 const SellerDashboard = () => {
   const navigate = useNavigate();
@@ -346,21 +347,7 @@ const SellerDashboard = () => {
         )}
         
         {currentView === 'orders' && (
-          <div style={{
-            background: 'white',
-            borderRadius: '12px',
-            padding: '60px 30px',
-            textAlign: 'center',
-            border: '1px solid #e5e7eb'
-          }}>
-            <div style={{ fontSize: '48px', marginBottom: '16px' }}>📦</div>
-            <h3 style={{ color: '#1f2937', marginBottom: '8px', fontSize: '18px', fontWeight: '600' }}>
-              Orders Management
-            </h3>
-            <p style={{ color: '#6b7280', margin: 0, fontSize: '14px' }}>
-              This feature is coming soon!
-            </p>
-          </div>
+          <SellerOrders />
         )}
 
         {currentView === 'analytics' && (

@@ -3,11 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { productAPI, categoryAPI } from '../services/api';
+import BuyerOrders from '../components/BuyerOrders';
 
 const BuyerDashboard = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { totalItems } = useCart();
+  const [currentView, setCurrentView] = useState('marketplace');
   const [recentProducts, setRecentProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -15,8 +17,10 @@ const BuyerDashboard = () => {
   const profileMenuRef = useRef(null);
 
   useEffect(() => {
-    fetchMarketplaceData();
-  }, []);
+    if (currentView === 'marketplace') {
+      fetchMarketplaceData();
+    }
+  }, [currentView]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -112,16 +116,16 @@ const BuyerDashboard = () => {
             gap: '24px' 
           }}>
             <button
-              onClick={() => navigate('/dashboard')}
+              onClick={() => setCurrentView('marketplace')}
               style={{
                 background: 'transparent',
-                color: '#1f2937',
+                color: currentView === 'marketplace' ? '#1f2937' : '#6b7280',
                 border: 'none',
                 padding: '8px 16px',
                 cursor: 'pointer',
                 fontSize: '15px',
-                fontWeight: '600',
-                borderBottom: '2px solid #1f2937'
+                fontWeight: currentView === 'marketplace' ? '600' : '400',
+                borderBottom: currentView === 'marketplace' ? '2px solid #1f2937' : '2px solid transparent'
               }}
             >
               Home
@@ -140,6 +144,22 @@ const BuyerDashboard = () => {
               }}
             >
               Categories
+            </button>
+
+            <button
+              onClick={() => setCurrentView('orders')}
+              style={{
+                background: 'transparent',
+                color: currentView === 'orders' ? '#1f2937' : '#6b7280',
+                border: 'none',
+                padding: '8px 16px',
+                cursor: 'pointer',
+                fontSize: '15px',
+                fontWeight: currentView === 'orders' ? '600' : '400',
+                borderBottom: currentView === 'orders' ? '2px solid #1f2937' : '2px solid transparent'
+              }}
+            >
+              My Orders
             </button>
 
             {/* Cart Icon */}
@@ -307,7 +327,7 @@ const BuyerDashboard = () => {
                     <button
                       onClick={() => {
                         setShowProfileMenu(false);
-                        alert('Orders feature coming soon!');
+                        setCurrentView('orders');
                       }}
                       style={{
                         width: '100%',
@@ -380,31 +400,35 @@ const BuyerDashboard = () => {
 
       {/* Main Content */}
       <main className="container" style={{ paddingTop: '32px', paddingBottom: '48px' }}>
-        {/* Welcome Banner */}
-        <div style={{
-          background: 'white',
-          borderRadius: '16px',
-          padding: '40px',
-          marginBottom: '32px',
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
-          border: '1px solid #e5e7eb'
-        }}>
-          <h2 style={{
-            margin: '0 0 8px 0',
-            fontSize: '32px',
-            fontWeight: '600',
-            color: '#1f2937'
-          }}>
-            Welcome back, {user?.name}! 👋
-          </h2>
-          <p style={{
-            margin: 0,
-            fontSize: '16px',
-            color: '#6b7280'
-          }}>
-            Discover amazing products from trusted sellers
-          </p>
-        </div>
+        {currentView === 'orders' ? (
+          <BuyerOrders />
+        ) : (
+          <>
+            {/* Welcome Banner */}
+            <div style={{
+              background: 'white',
+              borderRadius: '16px',
+              padding: '40px',
+              marginBottom: '32px',
+              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
+              border: '1px solid #e5e7eb'
+            }}>
+              <h2 style={{
+                margin: '0 0 8px 0',
+                fontSize: '32px',
+                fontWeight: '600',
+                color: '#1f2937'
+              }}>
+                Welcome back, {user?.name}! 👋
+              </h2>
+              <p style={{
+                margin: 0,
+                fontSize: '16px',
+                color: '#6b7280'
+              }}>
+                Discover amazing products from trusted sellers
+              </p>
+            </div>
 
         {/* Recently Added Products */}
         <div style={{ marginBottom: '48px' }}>
@@ -732,6 +756,8 @@ const BuyerDashboard = () => {
             </div>
           )}
         </div>
+          </>
+        )}
       </main>
     </div>
   );
