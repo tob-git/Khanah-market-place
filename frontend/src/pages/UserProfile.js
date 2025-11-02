@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { authAPI } from '../services/api';
 
 const EGYPTIAN_GOVERNORATES = {
-  'Cairo': ['Nasr City', 'Heliopolis', 'Maadi', 'Zamalek', 'Downtown', 'New Cairo', '6th of October'],
+  'Cairo': ['Nasr City', 'Heliopolis', 'Maadi', 'Zamalek', 'Downtown', 'New Cairo', '6th of October', 'Obour City'],
   'Alexandria': ['Montaza', 'Miami', 'Smouha', 'Sidi Gaber', 'Sporting', 'Agami'],
   'Giza': ['Dokki', 'Mohandessin', 'Haram', '6th of October City', 'Sheikh Zayed'],
   'Qalyubia': ['Banha', 'Shubra El-Kheima', 'Qalyub', 'Khanka'],
