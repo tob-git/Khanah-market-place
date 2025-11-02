@@ -29,6 +29,22 @@ const userSchema = new mongoose.Schema({
     enum: ['user', 'seller', 'admin'],
     default: 'user'
   },
+  addresses: [{
+    label: String,
+    fullName: String,
+    phone: String,
+    governorate: String,
+    city: String,
+    street: String,
+    building: String,
+    floor: String,
+    apartment: String,
+    landmark: String,
+    isDefault: {
+      type: Boolean,
+      default: false
+    }
+  }],
   isActive: {
     type: Boolean,
     default: true

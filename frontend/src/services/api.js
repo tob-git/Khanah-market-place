@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = process.env.PORT || 'http://localhost:5000/api';
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
 // Create axios instance
 const api = axios.create({
@@ -41,7 +41,27 @@ export const authAPI = {
   login: (credentials) => api.post('/auth/login', credentials),
   register: (userData) => api.post('/auth/register', userData),
   getProfile: () => api.get('/auth/profile'),
+  updateProfile: (userData) => api.put('/auth/profile', userData),
   logout: () => api.post('/auth/logout'),
+};
+
+// Category API calls
+export const categoryAPI = {
+  getActiveCategories: () => api.get('/categories/active'),
+  getCategoryById: (id) => api.get(`/categories/${id}`),
+};
+
+// Product API calls
+export const productAPI = {
+  getAllProducts: (params) => api.get('/products', { params }),
+  getProductById: (id) => api.get(`/products/${id}`),
+  // Fetch products using the generic products endpoint so we can pass filters.
+  // Usage: getProductsByCategory(categoryId, { search, minPrice, maxPrice, page, limit })
+  getProductsByCategory: (categoryId, params = {}) => api.get('/products', { params: { ...params, category: categoryId } }),
+  getSellerProducts: () => api.get('/products/seller'),
+  createProduct: (productData) => api.post('/products', productData),
+  updateProduct: (id, productData) => api.put(`/products/${id}`, productData),
+  deleteProduct: (id) => api.delete(`/products/${id}`),
 };
 
 export default api;

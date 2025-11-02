@@ -10,16 +10,23 @@ const Login = () => {
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
 
-  const { login, isAuthenticated, error, clearErrors } = useAuth();
+  const { login, isAuthenticated, user, error, clearErrors } = useAuth();
   const navigate = useNavigate();
 
   const { email, password } = formData;
 
   useEffect(() => {
-    if (isAuthenticated) {
-      navigate('/dashboard');
+    if (isAuthenticated && user) {
+      // Redirect based on user role
+      if (user.role === 'seller') {
+        navigate('/seller/dashboard');
+      } else if (user.role === 'buyer') {
+        navigate('/dashboard');
+      } else {
+        navigate('/dashboard');
+      }
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, user, navigate]);
 
   useEffect(() => {
     clearErrors();

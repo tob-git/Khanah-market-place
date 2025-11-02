@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import axios from 'axios';
+import { categoryAPI, productAPI } from '../services/api';
 
 const AddProduct = ({ onProductAdded, onClose }) => {
   const { user } = useAuth();
@@ -26,7 +26,7 @@ const AddProduct = ({ onProductAdded, onClose }) => {
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const response = await axios.get('/api/categories/active');
+        const response = await categoryAPI.getActiveCategories();
         if (response.data.success) {
           setCategories(response.data.data);
           // Set default category to first available if exists
@@ -138,12 +138,7 @@ const AddProduct = ({ onProductAdded, onClose }) => {
         tags: formData.tags ? formData.tags.split(',').map(tag => tag.trim()).filter(tag => tag) : []
       };
 
-      const response = await axios.post('/api/products', productData, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
+      const response = await productAPI.createProduct(productData);
 
       if (response.data.success) {
         onProductAdded && onProductAdded(response.data.data);

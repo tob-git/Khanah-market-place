@@ -95,6 +95,68 @@ router.post('/', [
   }
 });
 
+// @desc    Get all active products (public)
+// @route   GET /api/products
+// @access  Public
+router.get('/', async (req, res) => {
+  try {
+    const { category, search, minPrice, maxPrice, page = 1, limit = 20 } = req.query;
+
+    const query = { isActive: true };
+
+    // Filter by category
+    if (category) {
+      query.category = category;
+    }
+
+    // Search by title or description
+    if (search) {
+      query.$or = [
+        { title: { $regex: search, $options: 'i' } },
+        { description: { $regex: search, $options: 'i' } },
+        { tags: { $in: [new RegExp(search, 'i')] } }
+      ];
+    }
+
+    // Filter by price range
+    if (minPrice || maxPrice) {
+      query.price = {};
+      if (minPrice) query.price.$gte = parseFloat(minPrice);
+      if (maxPrice) query.price.$lte = parseFloat(maxPrice);
+    }
+
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+
+    const products = await Product.find(query)
+      .populate('category', 'name')
+      .populate('seller', 'name email')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(parseInt(limit));
+
+    const total = await Product.countDocuments(query);
+
+    res.json({
+      success: true,
+      count: products.length,
+      data: products,
+      pagination: {
+        page: parseInt(page),
+        limit: parseInt(limit),
+        total,
+        pages: Math.ceil(total / parseInt(limit))
+      }
+    });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while fetching products'
+    });
+  }
+});
+
 // @desc    Get all products by seller
 // @route   GET /api/products/seller
 // @access  Private (Sellers only)
@@ -114,6 +176,100 @@ router.get('/seller', protect, async (req, res) => {
 
     res.json({
       success: true,
+      count: products.length,
+      data: products
+    });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while fetching products'
+    });
+  }
+});
+
+// @desc    Get single product by ID
+// @route   GET /api/products/:id
+// @access  Public
+router.get('/:id', async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.id)
+      .populate('category', 'name description')
+      .populate('seller', 'name email');
+
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: 'Product not found'
+      });
+    }
+
+    if (!product.isActive) {
+      return res.status(400).json({
+        success: false,
+        message: 'This product is currently inactive'
+      });
+    }
+
+    res.json({
+      success: true,
+      data: product
+    });
+
+  } catch (error) {
+    console.error(error);
+    if (error.kind === 'ObjectId') {
+      return res.status(404).json({
+        success: false,
+        message: 'Product not found'
+      });
+    }
+    res.status(500).json({
+      success: false,
+      message: 'Server error while fetching product'
+    });
+  }
+});
+
+// @desc    Get products by category
+// @route   GET /api/products/category/:categoryId
+// @access  Public
+router.get('/category/:categoryId', async (req, res) => {
+  try {
+    const { categoryId } = req.params;
+
+    // Validate category exists and is active
+    const category = await Category.findById(categoryId);
+    if (!category) {
+      return res.status(404).json({
+        success: false,
+        message: 'Category not found'
+      });
+    }
+
+    if (!category.isActive) {
+      return res.status(400).json({
+        success: false,
+        message: 'This category is currently inactive'
+      });
+    }
+
+    const products = await Product.find({ 
+      category: categoryId, 
+      isActive: true 
+    })
+      .populate('category', 'name')
+      .populate('seller', 'name email')
+      .sort({ createdAt: -1 });
+
+    res.json({
+      success: true,
+      category: {
+        id: category._id,
+        name: category.name,
+        description: category.description
+      },
       count: products.length,
       data: products
     });
@@ -203,6 +359,51 @@ router.put('/:id', [
     res.status(500).json({
       success: false,
       message: 'Server error while updating product'
+    });
+  }
+});
+
+// @desc    Get a single product by ID
+// @route   GET /api/products/:id
+// @access  Public
+router.get('/:id', async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.id)
+      .populate('category', 'name description')
+      .populate('seller', 'name email');
+
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: 'Product not found'
+      });
+    }
+
+    // Only show active products to public
+    if (!product.isActive) {
+      return res.status(404).json({
+        success: false,
+        message: 'Product not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      data: product
+    });
+
+  } catch (error) {
+    console.error(error);
+    // Check if error is due to invalid ObjectId format
+    if (error.kind === 'ObjectId') {
+      return res.status(404).json({
+        success: false,
+        message: 'Product not found'
+      });
+    }
+    res.status(500).json({
+      success: false,
+      message: 'Server error while fetching product'
     });
   }
 });

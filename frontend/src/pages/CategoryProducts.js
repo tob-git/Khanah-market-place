@@ -1,0 +1,415 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { productAPI } from '../services/api';
+
+const CategoryProducts = () => {
+  const { categoryId } = useParams();
+  const navigate = useNavigate();
+  const [category, setCategory] = useState(null);
+  const [allProducts, setAllProducts] = useState([]); // all fetched products (unfiltered)
+  const [products, setProducts] = useState([]); // filtered/sorted products displayed
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  // Filter state
+  const [search, setSearch] = useState('');
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
+  const [sort, setSort] = useState(''); // 'price_asc' | 'price_desc' | 'newest'
+
+  useEffect(() => {
+    // initial load without filters
+    fetchCategoryProducts();
+  }, [categoryId]);
+
+  // Debounced instant search + filters
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      applyFilters();
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search, minPrice, maxPrice, sort, allProducts]);
+
+  const fetchCategoryProducts = async () => {
+    try {
+      setLoading(true);
+      const response = await productAPI.getProductsByCategory(categoryId);
+      setCategory(response.data.category);
+      const fetched = response.data.data || [];
+      setAllProducts(fetched);
+      setProducts(fetched); // initially display all
+      setError('');
+    } catch (err) {
+      console.error('Error fetching products:', err);
+      setError(err.response?.data?.message || 'Failed to load products. Please try again later.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const applyFilters = () => {
+    let filtered = [...allProducts];
+
+    // Search filter (title, description, tags)
+    if (search.trim()) {
+      const searchLower = search.toLowerCase();
+      filtered = filtered.filter(p =>
+        p.title?.toLowerCase().includes(searchLower) ||
+        p.description?.toLowerCase().includes(searchLower) ||
+        (p.tags && p.tags.some(tag => tag.toLowerCase().includes(searchLower)))
+      );
+    }
+
+    // Price filters
+    if (minPrice !== '') {
+      const min = parseFloat(minPrice);
+      if (!isNaN(min)) {
+        filtered = filtered.filter(p => p.price >= min);
+      }
+    }
+    if (maxPrice !== '') {
+      const max = parseFloat(maxPrice);
+      if (!isNaN(max)) {
+        filtered = filtered.filter(p => p.price <= max);
+      }
+    }
+
+    // Sorting
+    if (sort === 'price_asc') {
+      filtered = filtered.sort((a, b) => a.price - b.price);
+    } else if (sort === 'price_desc') {
+      filtered = filtered.sort((a, b) => b.price - a.price);
+    } else if (sort === 'newest') {
+      filtered = filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    }
+
+    setProducts(filtered);
+
+    // Validate price range
+    if (minPrice && maxPrice && parseFloat(minPrice) > parseFloat(maxPrice)) {
+      setError('Minimum price cannot be greater than maximum price.');
+    } else {
+      setError('');
+    }
+  };
+
+  const formatPrice = (price) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(price);
+  };
+
+  const formatDeliveryTime = (deliveryTime) => {
+    if (deliveryTime.min === deliveryTime.max) {
+      return `${deliveryTime.min} ${deliveryTime.min === 1 ? 'day' : 'days'}`;
+    }
+    return `${deliveryTime.min}-${deliveryTime.max} days`;
+  };
+
+  if (loading) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: '48px', marginBottom: '20px' }}>⏳</div>
+          <p style={{ color: '#666', fontSize: '18px' }}>Loading products...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
+      {/* Header */}
+      <div style={{
+        background: 'rgba(255, 255, 255, 0.95)',
+        backdropFilter: 'blur(10px)',
+        borderBottom: '1px solid rgba(255, 255, 255, 0.2)',
+        padding: '20px 0',
+        marginBottom: '40px'
+      }}>
+        <div className="container" style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center'
+        }}>
+          <div>
+            <h1 style={{ margin: 0, color: '#333', fontSize: '32px' }}>
+              📦 {category?.name || 'Category'}
+            </h1>
+            {category?.description && (
+              <p style={{ margin: '5px 0 0 0', color: '#666', fontSize: '16px' }}>
+                {category.description}
+              </p>
+            )}
+          </div>
+          <button
+            onClick={() => navigate('/categories')}
+            style={{
+              background: '#007bff',
+              color: 'white',
+              border: 'none',
+              padding: '10px 20px',
+              borderRadius: '8px',
+              cursor: 'pointer',
+              fontSize: '14px',
+              fontWeight: '500'
+            }}
+          >
+            ← Back to Categories
+          </button>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="container" style={{ paddingBottom: '40px' }}>
+        {error && (
+          <div style={{
+            background: 'rgba(220, 53, 69, 0.1)',
+            border: '1px solid rgba(220, 53, 69, 0.3)',
+            borderRadius: '10px',
+            padding: '15px',
+            marginBottom: '20px',
+            color: '#dc3545'
+          }}>
+            {error}
+          </div>
+        )}
+
+        {/* Filters */}
+        <div style={{
+          marginBottom: '20px',
+          padding: '15px',
+          background: 'rgba(255, 255, 255, 0.95)',
+          borderRadius: '10px',
+          boxShadow: '0 4px 16px rgba(0, 0, 0, 0.06)',
+          display: 'flex',
+          gap: '12px',
+          alignItems: 'center',
+          flexWrap: 'wrap'
+        }}>
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search products..."
+            style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #ddd', flex: '1 1 220px' }}
+          />
+
+          <input
+            type="number"
+            min="0"
+            value={minPrice}
+            onChange={(e) => setMinPrice(e.target.value)}
+            placeholder="Min price"
+            style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #ddd', width: '120px' }}
+          />
+
+          <input
+            type="number"
+            min="0"
+            value={maxPrice}
+            onChange={(e) => setMaxPrice(e.target.value)}
+            placeholder="Max price"
+            style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #ddd', width: '120px' }}
+          />
+
+          <select value={sort} onChange={(e) => setSort(e.target.value)} style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #ddd' }}>
+            <option value="">Sort</option>
+            <option value="price_asc">Price: Low → High</option>
+            <option value="price_desc">Price: High → Low</option>
+            <option value="newest">Newest</option>
+          </select>
+
+          <div style={{ marginLeft: 'auto', display: 'flex', gap: '8px' }}>
+            <button
+              onClick={() => {
+                setSearch('');
+                setMinPrice('');
+                setMaxPrice('');
+                setSort('');
+                setError('');
+              }}
+              style={{ background: '#6c757d', color: 'white', border: 'none', padding: '8px 14px', borderRadius: '8px', cursor: 'pointer' }}
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+
+        {/* Product Count */}
+        <div style={{
+          marginBottom: '25px',
+          padding: '15px 20px',
+          background: 'rgba(255, 255, 255, 0.95)',
+          borderRadius: '10px',
+          boxShadow: '0 4px 16px rgba(0, 0, 0, 0.1)'
+        }}>
+          <p style={{ margin: 0, color: '#333', fontSize: '16px' }}>
+            <strong>{products.length}</strong> {products.length === 1 ? 'product' : 'products'} found
+          </p>
+        </div>
+
+        {products.length === 0 ? (
+          <div style={{
+            background: 'rgba(255, 255, 255, 0.95)',
+            borderRadius: '15px',
+            padding: '60px 30px',
+            textAlign: 'center',
+            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)'
+          }}>
+            <div style={{ fontSize: '64px', marginBottom: '20px' }}>📦</div>
+            <h3 style={{ color: '#333', marginBottom: '10px' }}>No Products Found</h3>
+            <p style={{ color: '#666', marginBottom: '20px' }}>
+              There are no active products in this category yet.
+            </p>
+            <button
+              onClick={() => navigate('/categories')}
+              style={{
+                background: '#007bff',
+                color: 'white',
+                border: 'none',
+                padding: '12px 24px',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                fontSize: '14px',
+                fontWeight: '500'
+              }}
+            >
+              Browse Other Categories
+            </button>
+          </div>
+        ) : (
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+            gap: '25px'
+          }}>
+            {products.map((product) => (
+              <div
+                key={product._id}
+                onClick={() => navigate(`/product/${product._id}`)}
+                style={{
+                  background: 'rgba(255, 255, 255, 0.95)',
+                  backdropFilter: 'blur(10px)',
+                  borderRadius: '15px',
+                  overflow: 'hidden',
+                  boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)',
+                  border: '1px solid rgba(255, 255, 255, 0.2)',
+                  transition: 'all 0.3s ease',
+                  cursor: 'pointer'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = 'translateY(-8px)';
+                  e.currentTarget.style.boxShadow = '0 12px 40px rgba(0, 0, 0, 0.15)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                  e.currentTarget.style.boxShadow = '0 8px 32px rgba(0, 0, 0, 0.1)';
+                }}
+              >
+                {/* Product Image Placeholder */}
+                <div style={{
+                  height: '200px',
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '64px'
+                }}>
+                  📦
+                </div>
+
+                {/* Product Info */}
+                <div style={{ padding: '20px' }}>
+                  <h3 style={{
+                    margin: '0 0 10px 0',
+                    color: '#333',
+                    fontSize: '18px',
+                    fontWeight: '600',
+                    lineHeight: '1.4'
+                  }}>
+                    {product.title}
+                  </h3>
+
+                  <p style={{
+                    margin: '0 0 15px 0',
+                    color: '#666',
+                    fontSize: '14px',
+                    lineHeight: '1.5',
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden'
+                  }}>
+                    {product.description}
+                  </p>
+
+                  {/* Price */}
+                  <div style={{
+                    fontSize: '24px',
+                    color: '#28a745',
+                    fontWeight: 'bold',
+                    marginBottom: '15px'
+                  }}>
+                    {formatPrice(product.price)}
+                  </div>
+
+                  {/* Product Details */}
+                  <div style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px',
+                    marginBottom: '15px',
+                    paddingTop: '15px',
+                    borderTop: '1px solid #eee'
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#666' }}>
+                      <span>📦</span>
+                      <span>Stock: <strong>{product.stock > 0 ? product.stock : 'Out of Stock'}</strong></span>
+                    </div>
+                    
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#666' }}>
+                      <span>🚚</span>
+                      <span>Delivery: <strong>{formatDeliveryTime(product.deliveryTime)}</strong></span>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#666' }}>
+                      <span>🏪</span>
+                      <span>Seller: <strong>{product.seller?.name || 'Unknown'}</strong></span>
+                    </div>
+                  </div>
+
+                  {/* Tags */}
+                  {product.tags && product.tags.length > 0 && (
+                    <div style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: '5px'
+                    }}>
+                      {product.tags.slice(0, 3).map((tag, index) => (
+                        <span
+                          key={index}
+                          style={{
+                            background: 'rgba(102, 126, 234, 0.1)',
+                            color: '#667eea',
+                            padding: '4px 10px',
+                            borderRadius: '12px',
+                            fontSize: '12px',
+                            fontWeight: '500'
+                          }}
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default CategoryProducts;

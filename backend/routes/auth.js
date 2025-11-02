@@ -148,6 +148,51 @@ router.get('/profile', protect, async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
+        addresses: user.addresses || [],
+        createdAt: user.createdAt
+      }
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
+});
+
+// @desc    Update user profile
+// @route   PUT /api/auth/profile
+// @access  Private
+router.put('/profile', protect, async (req, res) => {
+  try {
+    const { addresses } = req.body;
+    
+    const user = await User.findById(req.user._id);
+    
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    // Update addresses if provided
+    if (addresses !== undefined) {
+      user.addresses = addresses;
+    }
+
+    await user.save();
+
+    res.json({
+      success: true,
+      message: 'Profile updated successfully',
+      data: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        addresses: user.addresses || [],
         createdAt: user.createdAt
       }
     });

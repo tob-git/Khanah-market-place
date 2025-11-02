@@ -2,7 +2,7 @@ import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-const ProtectedRoute = ({ children }) => {
+const ProtectedRoute = ({ children, allowedRoles = null }) => {
   const { isAuthenticated, loading, user } = useAuth();
 
   console.log('ProtectedRoute - loading:', loading, 'isAuthenticated:', isAuthenticated, 'user:', user);
@@ -25,7 +25,19 @@ const ProtectedRoute = ({ children }) => {
     return <Navigate to="/login" />;
   }
 
-  console.log('User authenticated, showing protected content');
+  // Check if user role is allowed
+  if (allowedRoles && !allowedRoles.includes(user?.role)) {
+    console.log('User role not allowed, redirecting');
+    // Redirect to appropriate dashboard based on role
+    if (user?.role === 'seller') {
+      return <Navigate to="/seller/dashboard" />;
+    } else if (user?.role === 'buyer') {
+      return <Navigate to="/dashboard" />;
+    }
+    return <Navigate to="/login" />;
+  }
+
+  console.log('User authenticated and authorized, showing protected content');
   return children;
 };
 

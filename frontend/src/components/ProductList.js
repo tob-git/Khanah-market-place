@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import axios from 'axios';
+import { productAPI } from '../services/api';
 import AddProduct from './AddProduct';
 
 const ProductList = () => {
@@ -17,12 +17,7 @@ const ProductList = () => {
   const fetchProducts = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
-      const response = await axios.get('/api/products/seller', {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
+      const response = await productAPI.getSellerProducts();
 
       if (response.data.success) {
         setProducts(response.data.data);
@@ -44,13 +39,7 @@ const ProductList = () => {
     }
 
     try {
-      const token = localStorage.getItem('token');
-      await axios.delete(`/api/products/${productId}`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
+      await productAPI.deleteProduct(productId);
       setProducts(prev => prev.filter(product => product._id !== productId));
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to delete product');
