@@ -548,8 +548,8 @@ const SuperUserDashboard = () => {
                       </svg>
                     </div>
                     <div>
-                      <h3 className="section-title">Product Management</h3>
-                      <p className="table-subtitle">Monitor and moderate all marketplace products</p>
+                      <h3 className="table-title">Product Management</h3>
+                      <p className="table-subtitle">Monitor and moderate all Khanah products</p>
                     </div>
                   </div>
                   <div className="search-box">

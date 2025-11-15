@@ -127,7 +127,7 @@ const ProductList = () => {
           <div style={{ fontSize: '48px', marginBottom: '20px' }}>📦</div>
           <h3 style={{ margin: '0 0 10px 0', color: '#333' }}>No Products Yet</h3>
           <p style={{ margin: '0 0 20px 0' }}>
-            Start selling by adding your first product to the marketplace
+            Start selling by adding your first product to Khanah
           </p>
           <button
             onClick={() => setShowAddProduct(true)}

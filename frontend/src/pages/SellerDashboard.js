@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import ProductList from '../components/ProductList';
 import SellerOrders from '../components/SellerOrders';
+import iconImage from '../assets/icon.png';
 
 const SellerDashboard = () => {
   const navigate = useNavigate();
@@ -53,25 +54,23 @@ const SellerDashboard = () => {
             }}
             onClick={() => setCurrentView('products')}
           >
-            <div style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '8px',
-              background: '#1f2937',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '20px'
-            }}>
-              🏪
-            </div>
+            <img 
+              src={iconImage} 
+              alt="Khanah Logo" 
+              style={{
+                width: '40px',
+                height: '40px',
+                borderRadius: '8px',
+                objectFit: 'cover'
+              }}
+            />
             <h1 style={{ 
               margin: 0, 
               color: '#1f2937', 
               fontSize: '24px',
               fontWeight: '600'
             }}>
-              Seller Dashboard
+              Khanah Seller
             </h1>
           </div>
 

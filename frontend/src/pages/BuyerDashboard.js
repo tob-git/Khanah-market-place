@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { productAPI, categoryAPI } from '../services/api';
 import BuyerOrders from '../components/BuyerOrders';
+import iconImage from '../assets/icon.png';
 
 const BuyerDashboard = () => {
   const navigate = useNavigate();
@@ -87,25 +88,23 @@ const BuyerDashboard = () => {
             }}
             onClick={() => navigate('/dashboard')}
           >
-            <div style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '8px',
-              background: '#1f2937',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '20px'
-            }}>
-              🛒
-            </div>
+            <img 
+              src={iconImage} 
+              alt="Khanah Logo" 
+              style={{
+                width: '40px',
+                height: '40px',
+                borderRadius: '8px',
+                objectFit: 'cover'
+              }}
+            />
             <h1 style={{ 
               margin: 0, 
               color: '#1f2937', 
               fontSize: '24px',
               fontWeight: '600'
             }}>
-              Marketplace
+              Khanah
             </h1>
           </div>
 
