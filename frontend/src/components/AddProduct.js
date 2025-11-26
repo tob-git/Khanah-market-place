@@ -175,23 +175,26 @@ const AddProduct = ({ onProductAdded, onClose }) => {
       alignItems: 'center',
       justifyContent: 'center',
       zIndex: 1000,
-      padding: '20px'
+      padding: '20px',
+      overflow: 'auto'
     }}>
       <div style={{
         backgroundColor: 'white',
         borderRadius: '15px',
-        padding: '30px',
         maxWidth: '600px',
         width: '100%',
         maxHeight: '90vh',
-        overflowY: 'auto',
-        boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)'
+        display: 'flex',
+        flexDirection: 'column',
+        boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
+        margin: 'auto'
       }}>
         <div style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          marginBottom: '25px'
+          padding: '30px 30px 20px 30px',
+          borderBottom: '1px solid #eee'
         }}>
           <h2 style={{ margin: 0, color: '#333' }}>📦 Add New Product</h2>
           <button
@@ -208,7 +211,11 @@ const AddProduct = ({ onProductAdded, onClose }) => {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} style={{
+          padding: '30px',
+          overflowY: 'auto',
+          flex: 1
+        }}>
           <div className="form-group">
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
               Product Title *
