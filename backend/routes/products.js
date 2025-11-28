@@ -2,6 +2,7 @@ const express = require('express');
 const { body, validationResult } = require('express-validator');
 const Product = require('../models/Product');
 const Category = require('../models/Category');
+const Flag = require('../models/flag');
 const { protect } = require('../middleware/auth');
 
 const router = express.Router();
@@ -212,9 +213,58 @@ router.get('/:id', async (req, res) => {
       });
     }
 
+    // Get seller's flag information
+    const sellerId = product.seller._id;
+    
+    // Count total flags for this seller (when they were flagged as seller)
+    const totalFlags = await Flag.countDocuments({ 
+      flaggedUser: sellerId,
+      role: 'seller'
+    });
+
+    // Get last 3 flags for this seller
+    const recentFlags = await Flag.find({ 
+      flaggedUser: sellerId,
+      role: 'seller'
+    })
+      .sort({ createdAt: -1 })
+      .limit(3)
+      .populate('order', 'orderNumber')
+      .select('reason createdAt order');
+
+    // Check which flags are related to the current product
+    const flagsWithProductInfo = await Promise.all(
+      recentFlags.map(async (flag) => {
+        let isRelatedToCurrentProduct = false;
+        
+        if (flag.order) {
+          const Order = require('../models/Order');
+          const order = await Order.findById(flag.order._id);
+          if (order) {
+            // Check if any item in the order is this product
+            isRelatedToCurrentProduct = order.items.some(
+              item => item.product.toString() === product._id.toString()
+            );
+          }
+        }
+
+        return {
+          reason: flag.reason,
+          createdAt: flag.createdAt,
+          isRelatedToCurrentProduct
+        };
+      })
+    );
+
     res.json({
       success: true,
-      data: product
+      data: {
+        ...product.toObject(),
+        sellerFlagInfo: {
+          totalFlags,
+          recentFlags: flagsWithProductInfo
+        }
+      }
     });
 
   } catch (error) {
