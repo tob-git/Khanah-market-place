@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { productAPI } from '../services/api';
+import AISummary from '../components/AISummary';
+import ProductReviews from '../components/ProductReviews';
 
 const ProductDetails = () => {
   const { productId } = useParams();
@@ -376,6 +378,18 @@ const ProductDetails = () => {
                   <span style={{ color: '#6b7280' }}>{product.stock > 0 ? `${product.stock} items` : 'Out of Stock'}</span>
                 </div>
               </div>
+
+              {/* AI Summary */}
+              <AISummary 
+                productId={product._id} 
+                productName={product.name} 
+              />
+
+              {/* Product Reviews */}
+              <ProductReviews 
+                productId={product._id} 
+                productName={product.name} 
+              />
 
               {/* Tags */}
               {product.tags && product.tags.length > 0 && (
