@@ -2,7 +2,9 @@ const express = require('express');
 const { body, validationResult } = require('express-validator');
 const Comment = require('../models/Comment');
 const Order = require('../models/Order');
+const Product = require('../models/Product');
 const { protect } = require('../middleware/auth');
+const aiService = require('../services/aiService');
 
 const router = express.Router();
 
@@ -231,6 +233,69 @@ router.delete('/:commentId', protect, async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Server error while deleting comment'
+    });
+  }
+});
+
+// @desc    Get AI summary of product comments
+// @route   GET /api/comments/product/:productId/summary
+// @access  Public (anyone can view product comment summaries)
+router.get('/product/:productId/summary', async (req, res) => {
+  try {
+    const { productId } = req.params;
+
+    // Get product details
+    const product = await Product.findById(productId);
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: 'Product not found'
+      });
+    }
+
+    // Find all orders containing this product
+    const orders = await Order.find({
+      'items.product': productId,
+      status: { $in: ['delivered', 'completed'] } // Only completed orders
+    });
+
+    if (orders.length === 0) {
+      return res.json({
+        success: true,
+        data: {
+          summary: "No customer feedback available yet for this product.",
+          sentiment: "neutral",
+          positivePoints: [],
+          concerns: [],
+          recommendation: "Be the first to share your experience with this product!",
+          totalComments: 0
+        }
+      });
+    }
+
+    // Get all order IDs
+    const orderIds = orders.map(order => order._id);
+
+    // Find all comments for these orders
+    const comments = await Comment.find({
+      order: { $in: orderIds },
+      isVisible: true,
+      type: { $in: ['buyer_comment', 'seller_response'] }
+    }).populate('author', 'name role');
+
+    // Generate AI summary
+    const aiSummary = await aiService.generateCommentSummary(comments, product.name);
+
+    res.json({
+      success: true,
+      data: aiSummary
+    });
+
+  } catch (error) {
+    console.error('Error generating comment summary:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while generating comment summary'
     });
   }
 });
