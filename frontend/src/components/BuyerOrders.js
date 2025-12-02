@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { orderAPI } from '../services/api';
+import OrderComments from './OrderComments';
 
 const BuyerOrders = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [showComments, setShowComments] = useState(false);
+  const [selectedOrderId, setSelectedOrderId] = useState(null);
 
   useEffect(() => {
     fetchOrders();
@@ -33,6 +35,16 @@ const BuyerOrders = () => {
       console.error('Error cancelling order:', error);
       alert(error.response?.data?.message || 'Failed to cancel order');
     }
+  };
+
+  const handleShowComments = (orderId) => {
+    setSelectedOrderId(orderId);
+    setShowComments(true);
+  };
+
+  const handleCloseComments = () => {
+    setShowComments(false);
+    setSelectedOrderId(null);
   };
 
   const formatPrice = (price) => {
@@ -262,8 +274,26 @@ const BuyerOrders = () => {
               </div>
 
               {/* Actions */}
-              {['pending', 'confirmed'].includes(order.status) && (
-                <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'flex-end' }}>
+              <div style={{ marginTop: '16px', display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                {/* Comments button - always available */}
+                <button
+                  onClick={() => handleShowComments(order._id)}
+                  style={{
+                    background: '#3b82f6',
+                    color: 'white',
+                    border: 'none',
+                    padding: '10px 20px',
+                    borderRadius: '8px',
+                    cursor: 'pointer',
+                    fontSize: '14px',
+                    fontWeight: '500'
+                  }}
+                >
+                  View Comments
+                </button>
+                
+                {/* Cancel button - only for pending/confirmed orders */}
+                {['pending', 'confirmed'].includes(order.status) && (
                   <button
                     onClick={() => handleCancelOrder(order._id)}
                     style={{
@@ -279,12 +309,20 @@ const BuyerOrders = () => {
                   >
                     Cancel Order
                   </button>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </div>
         ))}
       </div>
+
+      {/* Comments Modal */}
+      {showComments && selectedOrderId && (
+        <OrderComments
+          orderId={selectedOrderId}
+          onClose={handleCloseComments}
+        />
+      )}
     </div>
   );
 };

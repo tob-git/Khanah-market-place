@@ -13,7 +13,6 @@ const orderRoutes = require('./routes/orders');
 const commentRoutes = require('./routes/comments');
 const superuserRoutes = require('./routes/superuser');
 const categoryRoutes = require('./routes/categories');
-const orderRoutes = require('./routes/orders');
 const locationRoutes = require('./routes/locations');
 const flagRoutes = require('./routes/flags');
 
