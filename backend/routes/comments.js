@@ -24,7 +24,7 @@ router.get('/order/:orderId', protect, async (req, res) => {
 
     // Check if user is buyer or seller of this order
     const isBuyer = order.buyer.toString() === req.user._id.toString();
-    const isSeller = order.seller.toString() === req.user._id.toString();
+    const isSeller = order.items.some(item => item.seller.toString() === req.user._id.toString());
     
     if (!isBuyer && !isSeller) {
       return res.status(403).json({
@@ -92,7 +92,7 @@ router.post('/order/:orderId', [
 
     // Check if user is buyer or seller of this order
     const isBuyer = order.buyer.toString() === req.user._id.toString();
-    const isSeller = order.seller.toString() === req.user._id.toString();
+    const isSeller = order.items.some(item => item.seller.toString() === req.user._id.toString());
     
     if (!isBuyer && !isSeller) {
       return res.status(403).json({

@@ -2,7 +2,23 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
 
-const OrderComments = ({ orderId, onClose }) => {
+// Utility function for better timestamp formatting
+const formatTimestamp = (dateString) => {
+  const date = new Date(dateString);
+  const now = new Date();
+  const diffInMs = now - date;
+  const diffInMinutes = Math.floor(diffInMs / (1000 * 60));
+  const diffInHours = Math.floor(diffInMinutes / 60);
+  const diffInDays = Math.floor(diffInHours / 24);
+
+  if (diffInMinutes < 1) return 'Just now';
+  if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
+  if (diffInHours < 24) return `${diffInHours}h ago`;
+  if (diffInDays < 7) return `${diffInDays}d ago`;
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+};
+
+const OrderComments = ({ orderId, onClose, onCommentAdded }) => {
   const { user } = useAuth();
   const [comments, setComments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -11,6 +27,7 @@ const OrderComments = ({ orderId, onClose }) => {
   const [submitting, setSubmitting] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editContent, setEditContent] = useState('');
+  const [commentCount, setCommentCount] = useState(0);
 
   useEffect(() => {
     if (orderId) {
@@ -28,6 +45,7 @@ const OrderComments = ({ orderId, onClose }) => {
 
       if (response.data.success) {
         setComments(response.data.data);
+        setCommentCount(response.data.data.length);
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to fetch comments');
@@ -51,7 +69,10 @@ const OrderComments = ({ orderId, onClose }) => {
 
       if (response.data.success) {
         setComments(prev => [...prev, response.data.data]);
+        setCommentCount(prev => prev + 1);
         setNewComment('');
+        // Notify parent component of new comment
+        if (onCommentAdded) onCommentAdded();
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to add comment');
@@ -184,7 +205,21 @@ const OrderComments = ({ orderId, onClose }) => {
           justifyContent: 'space-between',
           alignItems: 'center'
         }}>
-          <h3 style={{ margin: 0, color: '#333' }}>💬 Order Comments</h3>
+          <h3 style={{ margin: 0, color: '#333' }}>
+            {user?.role === 'seller' ? '📞 Customer Messages' : '💬 Order Comments'} 
+            {commentCount > 0 && (
+              <span style={{ 
+                background: '#3b82f6', 
+                color: 'white', 
+                padding: '2px 8px', 
+                borderRadius: '12px', 
+                fontSize: '12px',
+                marginLeft: '8px'
+              }}>
+                {commentCount}
+              </span>
+            )}
+          </h3>
           <button
             onClick={onClose}
             style={{
@@ -246,7 +281,8 @@ const OrderComments = ({ orderId, onClose }) => {
                   <span>
                     {getCommentTypeLabel(comment.type)} {comment.author.name}
                   </span>
-                  <span>{formatDate(comment.createdAt)}</span>
+                  &nbsp;
+                  <span>{formatTimestamp(comment.createdAt)}</span>
                 </div>
 
                 {/* Comment Content */}
@@ -374,7 +410,7 @@ const OrderComments = ({ orderId, onClose }) => {
             <textarea
               value={newComment}
               onChange={(e) => setNewComment(e.target.value)}
-              placeholder="Add a comment about this order..."
+              placeholder={user?.role === 'seller' ? "Reply to customer inquiry..." : "Ask seller a question or report an issue..."}
               style={{
                 width: '100%',
                 minHeight: '80px',

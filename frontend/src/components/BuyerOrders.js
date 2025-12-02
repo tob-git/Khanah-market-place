@@ -7,10 +7,18 @@ const BuyerOrders = () => {
   const [loading, setLoading] = useState(true);
   const [showComments, setShowComments] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState(null);
+  const [commentCounts, setCommentCounts] = useState({});
+  const [notification, setNotification] = useState('');
 
   useEffect(() => {
     fetchOrders();
   }, []);
+
+  useEffect(() => {
+    if (orders.length > 0) {
+      fetchCommentCounts();
+    }
+  }, [orders]);
 
   const fetchOrders = async () => {
     try {
@@ -45,6 +53,46 @@ const BuyerOrders = () => {
   const handleCloseComments = () => {
     setShowComments(false);
     setSelectedOrderId(null);
+  };
+
+  const handleCommentAdded = () => {
+    // Refresh comment count for the selected order
+    if (selectedOrderId) {
+      setCommentCounts(prev => ({
+        ...prev,
+        [selectedOrderId]: (prev[selectedOrderId] || 0) + 1
+      }));
+      
+      // Show success notification
+      setNotification('Comment added successfully! 💬');
+      setTimeout(() => setNotification(''), 3000);
+    }
+  };
+
+  const fetchCommentCounts = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const promises = orders.map(async (order) => {
+        try {
+          const response = await fetch(`/api/comments/order/${order._id}`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          const data = await response.json();
+          return { orderId: order._id, count: data.success ? data.data.length : 0 };
+        } catch (err) {
+          return { orderId: order._id, count: 0 };
+        }
+      });
+
+      const results = await Promise.all(promises);
+      const counts = {};
+      results.forEach(({ orderId, count }) => {
+        counts[orderId] = count;
+      });
+      setCommentCounts(counts);
+    } catch (error) {
+      console.error('Error fetching comment counts:', error);
+    }
   };
 
   const formatPrice = (price) => {
@@ -286,10 +334,31 @@ const BuyerOrders = () => {
                     borderRadius: '8px',
                     cursor: 'pointer',
                     fontSize: '14px',
-                    fontWeight: '500'
+                    fontWeight: '500',
+                    position: 'relative',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px'
                   }}
                 >
-                  View Comments
+                  💬 Comments
+                  {commentCounts[order._id] > 0 && (
+                    <span style={{
+                      background: '#fbbf24',
+                      color: '#1f2937',
+                      borderRadius: '50%',
+                      width: '20px',
+                      height: '20px',
+                      fontSize: '11px',
+                      fontWeight: '700',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      marginLeft: '4px'
+                    }}>
+                      {commentCounts[order._id]}
+                    </span>
+                  )}
                 </button>
                 
                 {/* Cancel button - only for pending/confirmed orders */}
@@ -316,11 +385,31 @@ const BuyerOrders = () => {
         ))}
       </div>
 
+      {/* Success Notification */}
+      {notification && (
+        <div style={{
+          position: 'fixed',
+          top: '20px',
+          right: '20px',
+          background: '#10b981',
+          color: 'white',
+          padding: '12px 20px',
+          borderRadius: '8px',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+          zIndex: 1000,
+          fontSize: '14px',
+          fontWeight: '500'
+        }}>
+          {notification}
+        </div>
+      )}
+
       {/* Comments Modal */}
       {showComments && selectedOrderId && (
         <OrderComments
           orderId={selectedOrderId}
           onClose={handleCloseComments}
+          onCommentAdded={handleCommentAdded}
         />
       )}
     </div>
