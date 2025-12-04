@@ -19,15 +19,15 @@ const Checkout = () => {
     return allAddresses.filter(address => {
       // Check if this address can ship all products in cart
       return items.every(product => {
-        // If product has no shipping locations specified, it ships everywhere
-        if (!product.shippingLocations || product.shippingLocations.length === 0) {
+        // If seller has no service areas specified, they ship everywhere
+        if (!product.seller.serviceAreas || product.seller.serviceAreas.length === 0) {
           return true;
         }
         
-        // Check if product's shipping locations include this address
-        return product.shippingLocations.some(loc => {
-          return loc.governorate === address.governorate && 
-                 loc.cities.includes(address.city);
+        // Check if seller's service areas include this address
+        return product.seller.serviceAreas.some(area => {
+          return area.governorate === address.governorate && 
+                 area.cities.includes(address.city);
         });
       });
     });

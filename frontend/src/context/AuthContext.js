@@ -101,6 +101,14 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // Update user data
+  const updateUser = (userData) => {
+    dispatch({
+      type: 'USER_LOADED',
+      payload: userData
+    });
+  };
+
   // Register user
   const register = async (formData) => {
     const config = {
@@ -205,7 +213,8 @@ export const AuthProvider = ({ children }) => {
         login,
         loginSuperUser,
         logout,
-        clearErrors
+        clearErrors,
+        updateUser
       }}
     >
       {children}

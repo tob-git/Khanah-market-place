@@ -45,6 +45,16 @@ const userSchema = new mongoose.Schema({
       default: false
     }
   }],
+  serviceAreas: [{
+    governorate: {
+      type: String,
+      required: true
+    },
+    cities: [{
+      type: String,
+      required: true
+    }]
+  }],
   isActive: {
     type: Boolean,
     default: true

@@ -184,6 +184,7 @@ router.get('/profile', protect, async (req, res) => {
         email: user.email,
         role: user.role,
         addresses: validatedAddresses,
+        serviceAreas: user.serviceAreas,
         createdAt: user.createdAt
       }
     });
@@ -201,7 +202,7 @@ router.get('/profile', protect, async (req, res) => {
 // @access  Private
 router.put('/profile', protect, async (req, res) => {
   try {
-    const { addresses } = req.body;
+    const { addresses, serviceAreas } = req.body;
 
     const user = await User.findById(req.user._id);
 
@@ -215,6 +216,11 @@ router.put('/profile', protect, async (req, res) => {
     // Update addresses if provided
     if (addresses !== undefined) {
       user.addresses = addresses;
+    }
+
+    // Update service areas if provided
+    if (serviceAreas !== undefined) {
+      user.serviceAreas = serviceAreas;
     }
 
     await user.save();
@@ -231,6 +237,7 @@ router.put('/profile', protect, async (req, res) => {
         email: user.email,
         role: user.role,
         addresses: validatedAddresses,
+        serviceAreas: user.serviceAreas,
         createdAt: user.createdAt
       }
     });

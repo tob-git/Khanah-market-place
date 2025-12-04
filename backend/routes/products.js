@@ -23,7 +23,6 @@ router.post('/', [
   body('stock').isInt({ min: 0 }).withMessage('Stock must be a non-negative integer'),
   body('deliveryTime.min').isInt({ min: 1 }).withMessage('Minimum delivery time must be at least 1 day'),
   body('deliveryTime.max').isInt({ min: 1 }).withMessage('Maximum delivery time must be at least 1 day'),
-  body('shippingLocations').optional().isArray().withMessage('Shipping locations must be an array'),
 ], async (req, res) => {
   try {
     // Check if user is a seller
@@ -44,7 +43,7 @@ router.post('/', [
       });
     }
 
-    const { title, description, price, category, stock, deliveryTime, images, tags, shippingLocations } = req.body;
+    const { title, description, price, category, stock, deliveryTime, images, tags } = req.body;
 
     // Validate delivery time logic
     if (deliveryTime.max < deliveryTime.min) {
@@ -79,8 +78,7 @@ router.post('/', [
       deliveryTime,
       seller: req.user._id,
       images: images || [],
-      tags: tags || [],
-      shippingLocations: shippingLocations || []
+      tags: tags || []
     });
 
     res.status(201).json({
@@ -132,7 +130,7 @@ router.get('/', async (req, res) => {
 
     const products = await Product.find(query)
       .populate('category', 'name')
-      .populate('seller', 'name email')
+      .populate('seller', 'name email serviceAreas')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(parseInt(limit));
@@ -199,7 +197,7 @@ router.get('/:id', async (req, res) => {
   try {
     const product = await Product.findById(req.params.id)
       .populate('category', 'name description')
-      .populate('seller', 'name email');
+      .populate('seller', 'name email serviceAreas');
 
     if (!product) {
       return res.status(404).json({
@@ -312,7 +310,7 @@ router.get('/category/:categoryId', async (req, res) => {
       isActive: true 
     })
       .populate('category', 'name')
-      .populate('seller', 'name email')
+      .populate('seller', 'name email serviceAreas')
       .sort({ createdAt: -1 });
 
     res.json({
@@ -346,7 +344,6 @@ router.put('/:id', [
     .custom(value => value >= 0).withMessage('Price cannot be negative'),
   body('category').optional().isMongoId().withMessage('Invalid category ID'),
   body('stock').optional().isInt({ min: 0 }).withMessage('Stock must be a non-negative integer'),
-  body('shippingLocations').optional().isArray().withMessage('Shipping locations must be an array'),
 ], async (req, res) => {
   try {
     // Check if user is a seller

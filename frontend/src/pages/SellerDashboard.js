@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import ProductList from '../components/ProductList';
 import SellerOrders from '../components/SellerOrders';
+import ServiceAreasManager from '../components/ServiceAreasManager';
 import iconImage from '../assets/icon.png';
 
 const SellerDashboard = () => {
@@ -129,6 +130,23 @@ const SellerDashboard = () => {
               }}
             >
               Analytics
+            </button>
+
+            <button
+              onClick={() => setCurrentView('serviceAreas')}
+              style={{
+                background: 'transparent',
+                color: currentView === 'serviceAreas' ? '#1f2937' : '#6b7280',
+                border: 'none',
+                padding: '8px 16px',
+                cursor: 'pointer',
+                fontSize: '15px',
+                fontWeight: currentView === 'serviceAreas' ? '600' : '400',
+                transition: 'color 0.2s ease',
+                borderBottom: currentView === 'serviceAreas' ? '2px solid #1f2937' : '2px solid transparent'
+              }}
+            >
+              Service Areas
             </button>
 
             {/* Profile Menu */}
@@ -365,6 +383,10 @@ const SellerDashboard = () => {
               This feature is coming soon!
             </p>
           </div>
+        )}
+
+        {currentView === 'serviceAreas' && (
+          <ServiceAreasManager />
         )}
       </main>
     </div>

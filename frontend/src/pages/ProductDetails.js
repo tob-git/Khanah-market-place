@@ -378,27 +378,27 @@ const ProductDetails = () => {
                   <span style={{ color: '#6b7280' }}>{product.stock > 0 ? `${product.stock} items` : 'Out of Stock'}</span>
                 </div>
 
-                {product.shippingLocations && product.shippingLocations.length > 0 && (
+                {product.seller?.serviceAreas && product.seller.serviceAreas.length > 0 && (
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', fontSize: '15px' }}>
-                    <span style={{ fontWeight: '600', color: '#374151', minWidth: '140px', paddingTop: '2px' }}>Shipping To:</span>
+                    <span style={{ fontWeight: '600', color: '#374151', minWidth: '140px', paddingTop: '2px' }}>Service Areas:</span>
                     <div style={{ flex: 1 }}>
-                      {product.shippingLocations.map((loc, index) => (
+                      {product.seller.serviceAreas.map((area, index) => (
                         <div key={index} style={{ marginBottom: '8px' }}>
                           <div style={{
-                            backgroundColor: '#fef3c7',
-                            color: '#92400e',
+                            backgroundColor: '#dbeafe',
+                            color: '#1e40af',
                             padding: '4px 8px',
                             borderRadius: '6px',
                             fontSize: '13px',
                             fontWeight: '600',
                             display: 'inline-block',
                             marginBottom: '4px',
-                            border: '1px solid #f59e0b'
+                            border: '1px solid #3b82f6'
                           }}>
-                            {loc.governorate}
+                            {area.governorate}
                           </div>
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginLeft: '8px' }}>
-                            {loc.cities.map((city, cityIndex) => (
+                            {area.cities.map((city, cityIndex) => (
                               <span
                                 key={cityIndex}
                                 style={{

@@ -255,28 +255,28 @@ const ProductList = () => {
                 </div>
               )}
 
-              {product.shippingLocations && product.shippingLocations.length > 0 && (
+              {user.serviceAreas && user.serviceAreas.length > 0 && (
                 <div style={{ marginBottom: '15px' }}>
                   <div style={{ fontSize: '12px', color: '#666', marginBottom: '5px' }}>
                     <strong>Ships to:</strong>
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
-                    {product.shippingLocations.slice(0, 3).map((loc, index) => (
+                    {user.serviceAreas.slice(0, 3).map((area, index) => (
                       <span
                         key={index}
                         style={{
-                          backgroundColor: '#fff3cd',
-                          color: '#856404',
+                          backgroundColor: '#d1ecf1',
+                          color: '#0c5460',
                           padding: '2px 6px',
                           borderRadius: '8px',
                           fontSize: '11px',
-                          border: '1px solid #ffeaa7'
+                          border: '1px solid #bee5eb'
                         }}
                       >
-                        {loc.governorate}
+                        {area.governorate}
                       </span>
                     ))}
-                    {product.shippingLocations.length > 3 && (
+                    {user.serviceAreas.length > 3 && (
                       <span
                         style={{
                           backgroundColor: '#f8f9fa',
@@ -287,7 +287,7 @@ const ProductList = () => {
                           border: '1px solid #e9ecef'
                         }}
                       >
-                        +{product.shippingLocations.length - 3} more
+                        +{user.serviceAreas.length - 3} more
                       </span>
                     )}
                   </div>

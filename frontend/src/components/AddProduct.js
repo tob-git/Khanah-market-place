@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { categoryAPI, productAPI, locationAPI } from '../services/api';
+import { categoryAPI, productAPI } from '../services/api';
 
 const AddProduct = ({ onProductAdded, onProductUpdated, onClose, product = null }) => {
   const { user } = useAuth();
@@ -8,9 +8,6 @@ const AddProduct = ({ onProductAdded, onProductUpdated, onClose, product = null 
   const [errors, setErrors] = useState({});
   const [categories, setCategories] = useState([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
-  const [locations, setLocations] = useState({});
-  const [locationsLoading, setLocationsLoading] = useState(true);
-  const [selectedShippingLocations, setSelectedShippingLocations] = useState(product?.shippingLocations || []);
   const [formData, setFormData] = useState({
     title: product?.title || '',
     description: product?.description || '',
@@ -22,11 +19,10 @@ const AddProduct = ({ onProductAdded, onProductUpdated, onClose, product = null 
       max: product?.deliveryTime?.max || ''
     },
     images: product?.images?.length > 0 ? product.images : [''],
-    tags: product?.tags?.join(', ') || '',
-    shippingLocations: product?.shippingLocations || []
+    tags: product?.tags?.join(', ') || ''
   });
 
-  // Fetch categories and locations on component mount
+  // Fetch categories on component mount
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -39,18 +35,11 @@ const AddProduct = ({ onProductAdded, onProductUpdated, onClose, product = null 
             setFormData(prev => ({ ...prev, category: categoryResponse.data.data[0]._id }));
           }
         }
-
-        // Fetch locations
-        const locationResponse = await locationAPI.getAllLocations();
-        if (locationResponse.data.success) {
-          setLocations(locationResponse.data.data);
-        }
       } catch (error) {
         console.error('Error fetching data:', error);
-        setErrors({ submit: 'Failed to load categories and locations' });
+        setErrors({ submit: 'Failed to load categories' });
       } finally {
         setCategoriesLoading(false);
-        setLocationsLoading(false);
       }
     };
 
@@ -75,10 +64,8 @@ const AddProduct = ({ onProductAdded, onProductUpdated, onClose, product = null 
           max: product.deliveryTime?.max || ''
         },
         images: product.images?.length > 0 ? product.images : [''],
-        tags: product.tags?.join(', ') || '',
-        shippingLocations: product.shippingLocations || []
+        tags: product.tags?.join(', ') || ''
       }));
-      setSelectedShippingLocations(product.shippingLocations || []);
     }
   }, [product, categories]);
 
@@ -129,55 +116,6 @@ const AddProduct = ({ onProductAdded, onProductUpdated, onClose, product = null 
     }
   };
 
-  const handleGovernorateChange = (governorate) => {
-    // When governorate changes, reset cities selection
-    setSelectedShippingLocations(prev => {
-      const newLocations = prev.filter(loc => loc.governorate !== governorate);
-      return newLocations;
-    });
-  };
-
-  const handleCityToggle = (governorate, city) => {
-    setSelectedShippingLocations(prev => {
-      const existingGovIndex = prev.findIndex(loc => loc.governorate === governorate);
-
-      if (existingGovIndex >= 0) {
-        // Governorate exists, toggle city
-        const existingCities = prev[existingGovIndex].cities;
-        const cityExists = existingCities.includes(city);
-
-        if (cityExists) {
-          // Remove city
-          const newCities = existingCities.filter(c => c !== city);
-          if (newCities.length === 0) {
-            // Remove governorate if no cities left
-            return prev.filter(loc => loc.governorate !== governorate);
-          } else {
-            // Update cities
-            const newLocations = [...prev];
-            newLocations[existingGovIndex] = { ...newLocations[existingGovIndex], cities: newCities };
-            return newLocations;
-          }
-        } else {
-          // Add city
-          const newLocations = [...prev];
-          newLocations[existingGovIndex] = {
-            ...newLocations[existingGovIndex],
-            cities: [...existingCities, city]
-          };
-          return newLocations;
-        }
-      } else {
-        // Add new governorate with city
-        return [...prev, { governorate, cities: [city] }];
-      }
-    });
-  };
-
-  const removeShippingLocation = (governorate, city) => {
-    handleCityToggle(governorate, city);
-  };
-
   const validateForm = () => {
     const newErrors = {};
 
@@ -221,8 +159,7 @@ const AddProduct = ({ onProductAdded, onProductUpdated, onClose, product = null 
           max: parseInt(formData.deliveryTime.max)
         },
         images: formData.images.filter(img => img.trim() !== ''),
-        tags: formData.tags ? formData.tags.split(',').map(tag => tag.trim()).filter(tag => tag) : [],
-        shippingLocations: selectedShippingLocations
+        tags: formData.tags ? formData.tags.split(',').map(tag => tag.trim()).filter(tag => tag) : []
       };
 
       let response;
@@ -498,105 +435,6 @@ const AddProduct = ({ onProductAdded, onProductUpdated, onClose, product = null 
               className="form-control"
               placeholder="electronics, gadget, smartphone"
             />
-          </div>
-
-          <div className="form-group">
-            <label style={{ display: 'block', marginBottom: '10px', fontWeight: '500' }}>
-              Shipping Locations (Optional)
-            </label>
-            <p style={{ fontSize: '14px', color: '#666', marginBottom: '15px' }}>
-              Select the locations where you can ship this product. Leave empty to ship anywhere.
-            </p>
-
-            {locationsLoading ? (
-              <div style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
-                Loading locations...
-              </div>
-            ) : Object.keys(locations).length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
-                No locations available
-              </div>
-            ) : (
-              <div style={{ maxHeight: '300px', overflowY: 'auto', border: '1px solid #ddd', borderRadius: '5px', padding: '15px' }}>
-                {Object.entries(locations).map(([governorate, cities]) => (
-                  <div key={governorate} style={{ marginBottom: '20px' }}>
-                    <h4 style={{ margin: '0 0 10px 0', color: '#333', fontSize: '16px' }}>
-                      {governorate}
-                    </h4>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '8px' }}>
-                      {cities.map(city => {
-                        const isSelected = selectedShippingLocations.some(loc =>
-                          loc.governorate === governorate && loc.cities.includes(city)
-                        );
-                        return (
-                          <label
-                            key={city}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              cursor: 'pointer',
-                              padding: '5px',
-                              borderRadius: '3px',
-                              backgroundColor: isSelected ? '#e3f2fd' : 'transparent'
-                            }}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={isSelected}
-                              onChange={() => handleCityToggle(governorate, city)}
-                              style={{ marginRight: '8px' }}
-                            />
-                            <span style={{ fontSize: '14px' }}>{city}</span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {selectedShippingLocations.length > 0 && (
-              <div style={{ marginTop: '15px' }}>
-                <h5 style={{ margin: '0 0 10px 0', color: '#333' }}>Selected Locations:</h5>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  {selectedShippingLocations.map(loc =>
-                    loc.cities.map(city => (
-                      <span
-                        key={`${loc.governorate}-${city}`}
-                        style={{
-                          backgroundColor: '#e3f2fd',
-                          color: '#1976d2',
-                          padding: '4px 8px',
-                          borderRadius: '12px',
-                          fontSize: '12px',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '5px'
-                        }}
-                      >
-                        {loc.governorate} - {city}
-                        <button
-                          type="button"
-                          onClick={() => removeShippingLocation(loc.governorate, city)}
-                          style={{
-                            background: 'none',
-                            border: 'none',
-                            color: '#1976d2',
-                            cursor: 'pointer',
-                            fontSize: '14px',
-                            padding: '0',
-                            marginLeft: '2px'
-                          }}
-                        >
-                          ×
-                        </button>
-                      </span>
-                    ))
-                  )}
-                </div>
-              </div>
-            )}
           </div>
 
           {errors.submit && (

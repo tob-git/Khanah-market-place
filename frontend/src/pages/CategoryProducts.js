@@ -343,28 +343,28 @@ const CategoryProducts = () => {
                     {product.description}
                   </p>
 
-                  {product.shippingLocations && product.shippingLocations.length > 0 && (
+                  {product.seller?.serviceAreas && product.seller.serviceAreas.length > 0 && (
                     <div style={{ marginBottom: '15px' }}>
                       <div style={{ fontSize: '12px', color: '#666', marginBottom: '5px' }}>
                         🚚 Ships to:
                       </div>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
-                        {product.shippingLocations.slice(0, 3).map((loc, index) => (
+                        {product.seller.serviceAreas.slice(0, 3).map((area, index) => (
                           <span
                             key={index}
                             style={{
-                              backgroundColor: '#fef3c7',
-                              color: '#92400e',
+                              backgroundColor: '#dbeafe',
+                              color: '#1e40af',
                               padding: '2px 6px',
                               borderRadius: '8px',
                               fontSize: '11px',
                               fontWeight: '500'
                             }}
                           >
-                            {loc.governorate}
+                            {area.governorate}
                           </span>
                         ))}
-                        {product.shippingLocations.length > 3 && (
+                        {product.seller.serviceAreas.length > 3 && (
                           <span
                             style={{
                               backgroundColor: '#f3f4f6',
@@ -375,7 +375,7 @@ const CategoryProducts = () => {
                               fontWeight: '500'
                             }}
                           >
-                            +{product.shippingLocations.length - 3}
+                            +{product.seller.serviceAreas.length - 3}
                           </span>
                         )}
                       </div>
