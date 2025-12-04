@@ -9,10 +9,13 @@ const { initializeLocations } = require('./scripts/initLocations');
 // Import routes
 const authRoutes = require('./routes/auth');
 const productRoutes = require('./routes/products');
+const orderRoutes = require('./routes/orders');
+const commentRoutes = require('./routes/comments');
+const reviewRoutes = require('./routes/reviews');
 const superuserRoutes = require('./routes/superuser');
 const categoryRoutes = require('./routes/categories');
-const orderRoutes = require('./routes/orders');
 const locationRoutes = require('./routes/locations');
+const flagRoutes = require('./routes/flags');
 
 // Load environment variables
 dotenv.config();
@@ -45,11 +48,15 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/marketpla
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/comments', commentRoutes);
+app.use('/api/reviews', reviewRoutes);
 app.use('/api/superuser', superuserRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/superuser/categories', categoryRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/locations', locationRoutes);
+app.use('/api/flags', flagRoutes);
 
 // Basic route
 app.get('/', (req, res) => {

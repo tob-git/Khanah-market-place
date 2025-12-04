@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { productAPI } from '../services/api';
+import AISummary from '../components/AISummary';
+import ProductReviews from '../components/ProductReviews';
 
 const ProductDetails = () => {
   const { productId } = useParams();
@@ -260,6 +262,102 @@ const ProductDetails = () => {
                   Product Information
                 </h3>
 
+                {/* Seller Flag Information */}
+                {product.sellerFlagInfo && product.sellerFlagInfo.totalFlags > 0 && (
+                  <div style={{
+                    background: '#fef2f2',
+                    border: '1px solid #fecaca',
+                    borderRadius: '8px',
+                    padding: '16px',
+                    marginBottom: '12px'
+                  }}>
+                    <h4 style={{
+                      margin: '0 0 12px 0',
+                      color: '#dc2626',
+                      fontSize: '16px',
+                      fontWeight: '600',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px'
+                    }}>
+                      ⚠️ Seller Warning
+                    </h4>
+                    <p style={{
+                      margin: '0 0 8px 0',
+                      color: '#991b1b',
+                      fontSize: '14px',
+                      fontWeight: '500'
+                    }}>
+                      This seller has received {product.sellerFlagInfo.totalFlags} flag{product.sellerFlagInfo.totalFlags !== 1 ? 's' : ''}
+                    </p>
+                    
+                    {product.sellerFlagInfo.recentFlags && product.sellerFlagInfo.recentFlags.length > 0 && (
+                      <div style={{ marginTop: '12px' }}>
+                        <p style={{
+                          margin: '0 0 8px 0',
+                          color: '#7f1d1d',
+                          fontSize: '13px',
+                          fontWeight: '600'
+                        }}>
+                          Recent flags:
+                        </p>
+                        {product.sellerFlagInfo.recentFlags.map((flag, index) => (
+                          <div 
+                            key={index}
+                            style={{
+                              background: 'white',
+                              border: '1px solid #fecaca',
+                              borderRadius: '6px',
+                              padding: '10px',
+                              marginBottom: '8px',
+                              fontSize: '13px'
+                            }}
+                          >
+                            <div style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'flex-start',
+                              marginBottom: '4px'
+                            }}>
+                              <span style={{ 
+                                color: '#991b1b',
+                                fontWeight: '500',
+                                flex: 1
+                              }}>
+                                {flag.reason}
+                              </span>
+                              {flag.isRelatedToCurrentProduct && (
+                                <span style={{
+                                  background: '#dc2626',
+                                  color: 'white',
+                                  fontSize: '11px',
+                                  padding: '2px 8px',
+                                  borderRadius: '4px',
+                                  fontWeight: '600',
+                                  marginLeft: '8px',
+                                  whiteSpace: 'nowrap'
+                                }}>
+                                  THIS PRODUCT
+                                </span>
+                              )}
+                            </div>
+                            <span style={{
+                              color: '#6b7280',
+                              fontSize: '12px'
+                            }}>
+                              {new Date(flag.createdAt).toLocaleDateString('en-US', {
+                                year: 'numeric',
+                                month: 'short',
+                                day: 'numeric'
+                              })}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '15px' }}>
                   <span style={{ fontWeight: '600', color: '#374151', minWidth: '140px' }}>Category:</span>
                   <span style={{ color: '#6b7280' }}>{product.category?.name || 'N/A'}</span>
@@ -322,6 +420,18 @@ const ProductDetails = () => {
                   </div>
                 )}
               </div>
+
+              {/* AI Summary */}
+              <AISummary 
+                productId={product._id} 
+                productName={product.name} 
+              />
+
+              {/* Product Reviews */}
+              <ProductReviews 
+                productId={product._id} 
+                productName={product.name} 
+              />
 
               {/* Tags */}
               {product.tags && product.tags.length > 0 && (

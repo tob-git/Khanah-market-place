@@ -140,12 +140,12 @@ const AddProduct = ({ onProductAdded, onProductUpdated, onClose, product = null 
   const handleCityToggle = (governorate, city) => {
     setSelectedShippingLocations(prev => {
       const existingGovIndex = prev.findIndex(loc => loc.governorate === governorate);
-      
+
       if (existingGovIndex >= 0) {
         // Governorate exists, toggle city
         const existingCities = prev[existingGovIndex].cities;
         const cityExists = existingCities.includes(city);
-        
+
         if (cityExists) {
           // Remove city
           const newCities = existingCities.filter(c => c !== city);
@@ -161,9 +161,9 @@ const AddProduct = ({ onProductAdded, onProductUpdated, onClose, product = null 
         } else {
           // Add city
           const newLocations = [...prev];
-          newLocations[existingGovIndex] = { 
-            ...newLocations[existingGovIndex], 
-            cities: [...existingCities, city] 
+          newLocations[existingGovIndex] = {
+            ...newLocations[existingGovIndex],
+            cities: [...existingCities, city]
           };
           return newLocations;
         }
@@ -272,23 +272,26 @@ const AddProduct = ({ onProductAdded, onProductUpdated, onClose, product = null 
       alignItems: 'flex-start',
       justifyContent: 'center',
       zIndex: 1000,
-      padding: '0px 20px 20px 20px'
+      padding: '0px 20px 20px 20px',
+      overflow: 'auto'
     }}>
       <div style={{
         backgroundColor: 'white',
         borderRadius: '15px',
-        padding: '30px',
         maxWidth: '600px',
         width: '100%',
         maxHeight: '90vh',
-        overflowY: 'auto',
-        boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)'
+        display: 'flex',
+        flexDirection: 'column',
+        boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
+        margin: 'auto'
       }}>
         <div style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          marginBottom: '25px'
+          padding: '30px 30px 20px 30px',
+          borderBottom: '1px solid #eee'
         }}>
           <h2 style={{ margin: 0, color: '#333' }}>📦 {product ? 'Edit Product' : 'Add New Product'}</h2>
           <button
@@ -305,7 +308,11 @@ const AddProduct = ({ onProductAdded, onProductUpdated, onClose, product = null 
           </button>
         </div>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} style={{
+          padding: '30px',
+          overflowY: 'auto',
+          flex: 1
+        }}>
           <div className="form-group">
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>
               Product Title *
@@ -500,7 +507,7 @@ const AddProduct = ({ onProductAdded, onProductUpdated, onClose, product = null 
             <p style={{ fontSize: '14px', color: '#666', marginBottom: '15px' }}>
               Select the locations where you can ship this product. Leave empty to ship anywhere.
             </p>
-            
+
             {locationsLoading ? (
               <div style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
                 Loading locations...
@@ -518,15 +525,15 @@ const AddProduct = ({ onProductAdded, onProductUpdated, onClose, product = null 
                     </h4>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '8px' }}>
                       {cities.map(city => {
-                        const isSelected = selectedShippingLocations.some(loc => 
+                        const isSelected = selectedShippingLocations.some(loc =>
                           loc.governorate === governorate && loc.cities.includes(city)
                         );
                         return (
-                          <label 
-                            key={city} 
-                            style={{ 
-                              display: 'flex', 
-                              alignItems: 'center', 
+                          <label
+                            key={city}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
                               cursor: 'pointer',
                               padding: '5px',
                               borderRadius: '3px',
@@ -553,9 +560,9 @@ const AddProduct = ({ onProductAdded, onProductUpdated, onClose, product = null 
               <div style={{ marginTop: '15px' }}>
                 <h5 style={{ margin: '0 0 10px 0', color: '#333' }}>Selected Locations:</h5>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  {selectedShippingLocations.map(loc => 
+                  {selectedShippingLocations.map(loc =>
                     loc.cities.map(city => (
-                      <span 
+                      <span
                         key={`${loc.governorate}-${city}`}
                         style={{
                           backgroundColor: '#e3f2fd',
