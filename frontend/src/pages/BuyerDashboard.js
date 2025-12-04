@@ -574,6 +574,45 @@ const BuyerDashboard = () => {
                       {product.description || 'No description available'}
                     </p>
 
+                    {product.shippingLocations && product.shippingLocations.length > 0 && (
+                      <div style={{ marginBottom: '12px' }}>
+                        <div style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>
+                          🚚 Ships to:
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                          {product.shippingLocations.slice(0, 2).map((loc, index) => (
+                            <span
+                              key={index}
+                              style={{
+                                backgroundColor: '#fef3c7',
+                                color: '#92400e',
+                                padding: '2px 6px',
+                                borderRadius: '8px',
+                                fontSize: '11px',
+                                fontWeight: '500'
+                              }}
+                            >
+                              {loc.governorate}
+                            </span>
+                          ))}
+                          {product.shippingLocations.length > 2 && (
+                            <span
+                              style={{
+                                backgroundColor: '#f3f4f6',
+                                color: '#6b7280',
+                                padding: '2px 6px',
+                                borderRadius: '8px',
+                                fontSize: '11px',
+                                fontWeight: '500'
+                              }}
+                            >
+                              +{product.shippingLocations.length - 2}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
                     <div style={{
                       display: 'flex',
                       justifyContent: 'space-between',

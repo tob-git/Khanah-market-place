@@ -131,6 +131,10 @@ const Login = () => {
 
         <div className="auth-link">
           <p>
+            Admin?{' '}
+            <Link to="/superuser/login">Login here</Link>
+          </p>
+          <p>
             Don't have an account?{' '}
             <Link to="/register">Create one here</Link>
           </p>

@@ -343,6 +343,45 @@ const CategoryProducts = () => {
                     {product.description}
                   </p>
 
+                  {product.shippingLocations && product.shippingLocations.length > 0 && (
+                    <div style={{ marginBottom: '15px' }}>
+                      <div style={{ fontSize: '12px', color: '#666', marginBottom: '5px' }}>
+                        🚚 Ships to:
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                        {product.shippingLocations.slice(0, 3).map((loc, index) => (
+                          <span
+                            key={index}
+                            style={{
+                              backgroundColor: '#fef3c7',
+                              color: '#92400e',
+                              padding: '2px 6px',
+                              borderRadius: '8px',
+                              fontSize: '11px',
+                              fontWeight: '500'
+                            }}
+                          >
+                            {loc.governorate}
+                          </span>
+                        ))}
+                        {product.shippingLocations.length > 3 && (
+                          <span
+                            style={{
+                              backgroundColor: '#f3f4f6',
+                              color: '#6b7280',
+                              padding: '2px 6px',
+                              borderRadius: '8px',
+                              fontSize: '11px',
+                              fontWeight: '500'
+                            }}
+                          >
+                            +{product.shippingLocations.length - 3}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Price */}
                   <div style={{
                     fontSize: '24px',

@@ -279,6 +279,48 @@ const ProductDetails = () => {
                   <span style={{ fontWeight: '600', color: '#374151', minWidth: '140px' }}>Stock:</span>
                   <span style={{ color: '#6b7280' }}>{product.stock > 0 ? `${product.stock} items` : 'Out of Stock'}</span>
                 </div>
+
+                {product.shippingLocations && product.shippingLocations.length > 0 && (
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', fontSize: '15px' }}>
+                    <span style={{ fontWeight: '600', color: '#374151', minWidth: '140px', paddingTop: '2px' }}>Shipping To:</span>
+                    <div style={{ flex: 1 }}>
+                      {product.shippingLocations.map((loc, index) => (
+                        <div key={index} style={{ marginBottom: '8px' }}>
+                          <div style={{
+                            backgroundColor: '#fef3c7',
+                            color: '#92400e',
+                            padding: '4px 8px',
+                            borderRadius: '6px',
+                            fontSize: '13px',
+                            fontWeight: '600',
+                            display: 'inline-block',
+                            marginBottom: '4px',
+                            border: '1px solid #f59e0b'
+                          }}>
+                            {loc.governorate}
+                          </div>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginLeft: '8px' }}>
+                            {loc.cities.map((city, cityIndex) => (
+                              <span
+                                key={cityIndex}
+                                style={{
+                                  backgroundColor: '#f3f4f6',
+                                  color: '#374151',
+                                  padding: '2px 6px',
+                                  borderRadius: '4px',
+                                  fontSize: '12px',
+                                  fontWeight: '500'
+                                }}
+                              >
+                                {city}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Tags */}

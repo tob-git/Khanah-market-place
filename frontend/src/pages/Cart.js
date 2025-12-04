@@ -230,6 +230,21 @@ const Cart = () => {
                         {item.description}
                       </p>
 
+                      {item.shippingLocations && item.shippingLocations.length > 0 && (
+                        <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                          <span style={{ fontWeight: '500' }}>🚚 Ships to:</span>{' '}
+                          {item.shippingLocations.slice(0, 2).map((loc, index) => (
+                            <span key={index}>
+                              {loc.governorate}
+                              {index < Math.min(item.shippingLocations.length - 1, 1) ? ', ' : ''}
+                            </span>
+                          ))}
+                          {item.shippingLocations.length > 2 && (
+                            <span> +{item.shippingLocations.length - 2} more</span>
+                          )}
+                        </div>
+                      )}
+
                       <div style={{
                         marginTop: 'auto',
                         display: 'flex',

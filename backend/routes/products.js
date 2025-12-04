@@ -22,6 +22,7 @@ router.post('/', [
   body('stock').isInt({ min: 0 }).withMessage('Stock must be a non-negative integer'),
   body('deliveryTime.min').isInt({ min: 1 }).withMessage('Minimum delivery time must be at least 1 day'),
   body('deliveryTime.max').isInt({ min: 1 }).withMessage('Maximum delivery time must be at least 1 day'),
+  body('shippingLocations').optional().isArray().withMessage('Shipping locations must be an array'),
 ], async (req, res) => {
   try {
     // Check if user is a seller
@@ -42,7 +43,7 @@ router.post('/', [
       });
     }
 
-    const { title, description, price, category, stock, deliveryTime, images, tags } = req.body;
+    const { title, description, price, category, stock, deliveryTime, images, tags, shippingLocations } = req.body;
 
     // Validate delivery time logic
     if (deliveryTime.max < deliveryTime.min) {
@@ -77,7 +78,8 @@ router.post('/', [
       deliveryTime,
       seller: req.user._id,
       images: images || [],
-      tags: tags || []
+      tags: tags || [],
+      shippingLocations: shippingLocations || []
     });
 
     res.status(201).json({
@@ -294,6 +296,7 @@ router.put('/:id', [
     .custom(value => value >= 0).withMessage('Price cannot be negative'),
   body('category').optional().isMongoId().withMessage('Invalid category ID'),
   body('stock').optional().isInt({ min: 0 }).withMessage('Stock must be a non-negative integer'),
+  body('shippingLocations').optional().isArray().withMessage('Shipping locations must be an array'),
 ], async (req, res) => {
   try {
     // Check if user is a seller

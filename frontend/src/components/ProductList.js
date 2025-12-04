@@ -9,6 +9,7 @@ const ProductList = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showAddProduct, setShowAddProduct] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
 
   useEffect(() => {
     fetchProducts();
@@ -31,6 +32,12 @@ const ProductList = () => {
 
   const handleProductAdded = (newProduct) => {
     setProducts(prev => [newProduct, ...prev]);
+  };
+
+  const handleProductUpdated = (updatedProduct) => {
+    setProducts(prev => prev.map(product => 
+      product._id === updatedProduct._id ? updatedProduct : product
+    ));
   };
 
   const handleDeleteProduct = async (productId) => {
@@ -248,6 +255,45 @@ const ProductList = () => {
                 </div>
               )}
 
+              {product.shippingLocations && product.shippingLocations.length > 0 && (
+                <div style={{ marginBottom: '15px' }}>
+                  <div style={{ fontSize: '12px', color: '#666', marginBottom: '5px' }}>
+                    <strong>Ships to:</strong>
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                    {product.shippingLocations.slice(0, 3).map((loc, index) => (
+                      <span
+                        key={index}
+                        style={{
+                          backgroundColor: '#fff3cd',
+                          color: '#856404',
+                          padding: '2px 6px',
+                          borderRadius: '8px',
+                          fontSize: '11px',
+                          border: '1px solid #ffeaa7'
+                        }}
+                      >
+                        {loc.governorate}
+                      </span>
+                    ))}
+                    {product.shippingLocations.length > 3 && (
+                      <span
+                        style={{
+                          backgroundColor: '#f8f9fa',
+                          color: '#6c757d',
+                          padding: '2px 6px',
+                          borderRadius: '8px',
+                          fontSize: '11px',
+                          border: '1px solid #e9ecef'
+                        }}
+                      >
+                        +{product.shippingLocations.length - 3} more
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
               <div style={{
                 borderTop: '1px solid #eee',
                 paddingTop: '15px',
@@ -260,6 +306,7 @@ const ProductList = () => {
                 </div>
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <button
+                    onClick={() => setEditingProduct(product)}
                     style={{
                       padding: '6px 12px',
                       backgroundColor: '#17a2b8',
@@ -297,6 +344,14 @@ const ProductList = () => {
         <AddProduct
           onProductAdded={handleProductAdded}
           onClose={() => setShowAddProduct(false)}
+        />
+      )}
+
+      {editingProduct && (
+        <AddProduct
+          product={editingProduct}
+          onProductUpdated={handleProductUpdated}
+          onClose={() => setEditingProduct(null)}
         />
       )}
     </div>

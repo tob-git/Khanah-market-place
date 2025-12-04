@@ -14,6 +14,28 @@ const Checkout = () => {
   const [paymentMethod, setPaymentMethod] = useState('cash');
   const [processing, setProcessing] = useState(false);
 
+  // Function to get addresses that can ship all products in cart
+  const getAvailableAddresses = (allAddresses) => {
+    return allAddresses.filter(address => {
+      // Check if this address can ship all products in cart
+      return items.every(product => {
+        // If product has no shipping locations specified, it ships everywhere
+        if (!product.shippingLocations || product.shippingLocations.length === 0) {
+          return true;
+        }
+        
+        // Check if product's shipping locations include this address
+        return product.shippingLocations.some(loc => {
+          return loc.governorate === address.governorate && 
+                 loc.cities.includes(address.city);
+        });
+      });
+    });
+  };
+
+  // Get available addresses based on current cart
+  const availableAddresses = getAvailableAddresses(addresses);
+
   useEffect(() => {
     fetchAddresses();
   }, []);
@@ -24,6 +46,28 @@ const Checkout = () => {
     }
   }, [items, navigate]);
 
+  // Update selected address when available addresses change
+  useEffect(() => {
+    if (selectedAddress !== null && addresses[selectedAddress]) {
+      const currentAddress = addresses[selectedAddress];
+      const isCurrentAddressAvailable = availableAddresses.includes(currentAddress);
+      
+      if (!isCurrentAddressAvailable) {
+        // Current selected address is no longer available
+        if (availableAddresses.length > 0) {
+          // Select first available address
+          setSelectedAddress(addresses.indexOf(availableAddresses[0]));
+        } else {
+          // No addresses available
+          setSelectedAddress(null);
+        }
+      }
+    } else if (selectedAddress === null && availableAddresses.length > 0) {
+      // No address selected but addresses are available, select first one
+      setSelectedAddress(addresses.indexOf(availableAddresses[0]));
+    }
+  }, [availableAddresses, addresses, selectedAddress]);
+
   const fetchAddresses = async () => {
     try {
       setLoading(true);
@@ -33,14 +77,6 @@ const Checkout = () => {
       // Filter out deactivated addresses
       const activeAddresses = userAddresses.filter(addr => !addr.isDeactivated);
       setAddresses(activeAddresses);
-      
-      // Auto-select default address (if it's active)
-      const defaultAddress = activeAddresses.find(addr => addr.isDefault);
-      if (defaultAddress) {
-        setSelectedAddress(activeAddresses.indexOf(defaultAddress));
-      } else if (activeAddresses.length > 0) {
-        setSelectedAddress(0);
-      }
     } catch (error) {
       console.error('Error fetching addresses:', error);
     } finally {
@@ -222,60 +258,111 @@ const Checkout = () => {
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  {addresses.map((address, index) => (
-                    <label
-                      key={index}
-                      style={{
-                        display: 'block',
-                        padding: '16px',
-                        background: selectedAddress === index ? '#f0f9ff' : '#f9fafb',
-                        border: selectedAddress === index ? '2px solid #007bff' : '1px solid #e5e7eb',
-                        borderRadius: '8px',
-                        cursor: 'pointer',
-                        transition: 'all 0.2s ease'
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
-                        <input
-                          type="radio"
-                          name="address"
-                          checked={selectedAddress === index}
-                          onChange={() => setSelectedAddress(index)}
-                          style={{
-                            marginTop: '4px',
-                            width: '18px',
-                            height: '18px',
-                            cursor: 'pointer'
-                          }}
-                        />
-                        <div style={{ flex: 1 }}>
-                          <div style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            marginBottom: '8px'
-                          }}>
-                            <h4 style={{
-                              margin: 0,
-                              color: '#1f2937',
-                              fontSize: '15px',
-                              fontWeight: '600'
+                  {availableAddresses.length === 0 && addresses.length > 0 && (
+                    <div style={{
+                      padding: '16px',
+                      background: '#fff3cd',
+                      border: '1px solid #ffeaa7',
+                      borderRadius: '8px',
+                      color: '#856404',
+                      textAlign: 'center',
+                      fontSize: '14px',
+                      fontWeight: '500'
+                    }}>
+                      ⚠️ None of your saved addresses can receive all items in your cart. 
+                      Please add a new address or contact sellers for shipping options.
+                    </div>
+                  )}
+
+                  {addresses.length === 0 && (
+                    <div style={{
+                      padding: '16px',
+                      background: '#f8d7da',
+                      border: '1px solid #f5c6cb',
+                      borderRadius: '8px',
+                      color: '#721c24',
+                      textAlign: 'center'
+                    }}>
+                      <div style={{ fontSize: '48px', marginBottom: '10px' }}>📍</div>
+                      <h4 style={{ margin: '0 0 8px 0', color: '#721c24' }}>No Addresses Found</h4>
+                      <p style={{ margin: 0, fontSize: '14px' }}>
+                        Please add a delivery address to continue with your order.
+                      </p>
+                    </div>
+                  )}
+
+                  {addresses.map((address, index) => {
+                    const isAvailable = availableAddresses.includes(address);
+                    const isSelected = selectedAddress === index;
+                    
+                    return (
+                      <label
+                        key={index}
+                        style={{
+                          display: 'block',
+                          padding: '16px',
+                          background: isSelected ? '#f0f9ff' : '#f9fafb',
+                          border: isSelected ? '2px solid #007bff' : '1px solid #e5e7eb',
+                          borderRadius: '8px',
+                          cursor: isAvailable ? 'pointer' : 'not-allowed',
+                          transition: 'all 0.2s ease',
+                          opacity: isAvailable ? 1 : 0.5
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                          <input
+                            type="radio"
+                            name="address"
+                            checked={isSelected}
+                            onChange={() => isAvailable && setSelectedAddress(index)}
+                            disabled={!isAvailable}
+                            style={{
+                              marginTop: '4px',
+                              width: '18px',
+                              height: '18px',
+                              cursor: isAvailable ? 'pointer' : 'not-allowed'
+                            }}
+                          />
+                          <div style={{ flex: 1 }}>
+                            <div style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '8px',
+                              marginBottom: '8px'
                             }}>
-                              {address.label || 'Address'}
-                            </h4>
-                            {address.isDefault && (
-                              <span style={{
-                                background: '#007bff',
-                                color: 'white',
-                                padding: '2px 8px',
-                                borderRadius: '10px',
-                                fontSize: '11px',
+                              <h4 style={{
+                                margin: 0,
+                                color: '#1f2937',
+                                fontSize: '15px',
                                 fontWeight: '600'
                               }}>
-                                Default
-                              </span>
-                            )}
-                          </div>
+                                {address.label || 'Address'}
+                              </h4>
+                              {address.isDefault && (
+                                <span style={{
+                                  background: '#007bff',
+                                  color: 'white',
+                                  padding: '2px 8px',
+                                  borderRadius: '10px',
+                                  fontSize: '11px',
+                                  fontWeight: '600'
+                                }}>
+                                  Default
+                                </span>
+                              )}
+                              {!isAvailable && (
+                                <span style={{
+                                  background: '#dc3545',
+                                  color: 'white',
+                                  padding: '2px 8px',
+                                  borderRadius: '10px',
+                                  fontSize: '11px',
+                                  fontWeight: '600'
+                                }}>
+                                  🚫 Cannot Ship Here
+                                </span>
+                              )}
+                            </div>
                           <p style={{ margin: '0 0 4px 0', color: '#374151', fontSize: '14px' }}>
                             <strong>{address.fullName}</strong> • {address.phone}
                           </p>
@@ -290,7 +377,8 @@ const Checkout = () => {
                         </div>
                       </div>
                     </label>
-                  ))}
+                  );
+                  })}
                 </div>
               )}
             </div>
@@ -518,20 +606,20 @@ const Checkout = () => {
 
               <button
                 onClick={handlePlaceOrder}
-                disabled={processing || selectedAddress === null || addresses.length === 0}
+                disabled={processing || selectedAddress === null || availableAddresses.length === 0}
                 style={{
                   width: '100%',
-                  background: processing || selectedAddress === null || addresses.length === 0 ? '#6c757d' : '#28a745',
+                  background: processing || selectedAddress === null || availableAddresses.length === 0 ? '#6c757d' : '#28a745',
                   color: 'white',
                   border: 'none',
                   padding: '16px',
                   borderRadius: '8px',
-                  cursor: processing || selectedAddress === null || addresses.length === 0 ? 'not-allowed' : 'pointer',
+                  cursor: processing || selectedAddress === null || availableAddresses.length === 0 ? 'not-allowed' : 'pointer',
                   fontSize: '16px',
                   fontWeight: '600',
                   marginBottom: '12px',
                   transition: 'background 0.3s ease',
-                  opacity: processing || selectedAddress === null || addresses.length === 0 ? 0.6 : 1
+                  opacity: processing || selectedAddress === null || availableAddresses.length === 0 ? 0.6 : 1
                 }}
               >
                 {processing ? 'Processing...' : 'Place Order'}

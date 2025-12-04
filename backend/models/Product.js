@@ -61,6 +61,16 @@ const productSchema = new mongoose.Schema({
   tags: [{
     type: String,
     trim: true
+  }],
+  shippingLocations: [{
+    governorate: {
+      type: String,
+      required: true
+    },
+    cities: [{
+      type: String,
+      required: true
+    }]
   }]
 }, {
   timestamps: true
