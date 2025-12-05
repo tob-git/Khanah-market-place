@@ -32,7 +32,7 @@ const ProductReviews = ({ productId, productName }) => {
       }
     } catch (err) {
       console.error('Error fetching reviews:', err);
-      setError(err.response?.data?.message || 'Failed to load reviews');
+      setError(err.response?.data?.message );
     } finally {
       setLoading(false);
     }

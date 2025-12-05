@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { orderAPI } from '../services/api';
+import { orderAPI, flagAPI } from '../services/api';
 import OrderComments from './OrderComments';
+import FlagModal from './FlagModal';
+import FlagDetailsModal from './FlagDetailsModal';
 
 const SellerOrders = () => {
   const [orders, setOrders] = useState([]);
@@ -9,6 +11,11 @@ const SellerOrders = () => {
   const [showComments, setShowComments] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState(null);
   const [commentCounts, setCommentCounts] = useState({});
+  const [showFlagModal, setShowFlagModal] = useState(false);
+  const [flagData, setFlagData] = useState(null);
+  const [flagCounts, setFlagCounts] = useState({});
+  const [showFlagDetails, setShowFlagDetails] = useState(false);
+  const [selectedUser, setSelectedUser] = useState(null);
   const [notification, setNotification] = useState('');
 
   useEffect(() => {
@@ -25,11 +32,40 @@ const SellerOrders = () => {
     try {
       setLoading(true);
       const response = await orderAPI.getSellerOrders();
-      setOrders(response.data.data);
+      const fetchedOrders = response.data.data;
+      setOrders(fetchedOrders);
+
+      // Fetch flag counts for all buyers in orders
+      await fetchFlagCounts(fetchedOrders);
     } catch (error) {
       console.error('Error fetching orders:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchFlagCounts = async (orders) => {
+    try {
+      const buyerIds = [...new Set(
+        orders.map(order => order.buyer?._id).filter(id => id)
+      )];
+      const counts = {};
+
+      await Promise.all(
+        buyerIds.map(async (buyerId) => {
+          try {
+            const response = await flagAPI.getUserFlagCount(buyerId);
+            counts[buyerId] = response.data.count;
+          } catch (error) {
+            console.error(`Error fetching flag count for buyer ${buyerId}:`, error);
+            counts[buyerId] = 0;
+          }
+        })
+      );
+
+      setFlagCounts(counts);
+    } catch (error) {
+      console.error('Error fetching flag counts:', error);
     }
   };
 
@@ -105,9 +141,39 @@ const SellerOrders = () => {
       }));
       
       // Show success notification
-      setNotification('Response sent successfully! 💬');
+      setNotification('Comment added successfully! 💬');
       setTimeout(() => setNotification(''), 3000);
     }
+  };
+
+  const handleShowFlagModal = (orderId, buyerId, buyerName) => {
+    setFlagData({
+      orderId,
+      flaggedUserId: buyerId,
+      flaggedUserName: buyerName,
+      flaggedUserRole: 'buyer'
+    });
+    setShowFlagModal(true);
+  };
+
+  const handleCloseFlagModal = () => {
+    setShowFlagModal(false);
+    setFlagData(null);
+  };
+
+  const handleFlagSuccess = () => {
+    setNotification('🚩 Buyer flagged successfully!');
+    setTimeout(() => setNotification(''), 5000);
+  };
+
+  const handleShowFlagDetails = (userId, userName, userRole) => {
+    setSelectedUser({ id: userId, name: userName, role: userRole });
+    setShowFlagDetails(true);
+  };
+
+  const handleCloseFlagDetails = () => {
+    setShowFlagDetails(false);
+    setSelectedUser(null);
   };
 
   const fetchCommentCounts = async () => {
@@ -251,8 +317,29 @@ const SellerOrders = () => {
                   <h4 style={{ margin: '0 0 4px 0', color: '#1f2937', fontSize: '16px', fontWeight: '600' }}>
                     Order #{order.orderNumber}
                   </h4>
-                  <p style={{ margin: 0, color: '#6b7280', fontSize: '13px' }}>
+                  <p style={{ margin: 0, color: '#6b7280', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                     Customer: {order.buyer?.name} • {formatDate(order.createdAt)}
+                    {order.buyer && (
+                      <button
+                        onClick={() => handleShowFlagDetails(order.buyer._id, order.buyer.name, 'buyer')}
+                        style={{
+                          background: flagCounts[order.buyer._id] > 0 ? '#fef2f2' : '#f0f9ff',
+                          color: flagCounts[order.buyer._id] > 0 ? '#dc2626' : '#0369a1',
+                          border: 'none',
+                          padding: '1px 4px',
+                          borderRadius: '8px',
+                          fontSize: '10px',
+                          fontWeight: '600',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '2px'
+                        }}
+                        title="View buyer flags"
+                      >
+                        🚩 {flagCounts[order.buyer._id] || 0}
+                      </button>
+                    )}
                   </p>
                 </div>
                 <span style={{
@@ -445,40 +532,62 @@ const SellerOrders = () => {
                 <h5 style={{ margin: '0 0 12px 0', color: '#1f2937', fontSize: '14px', fontWeight: '600' }}>
                   Customer Communication
                 </h5>
-                <button
-                  onClick={() => handleShowComments(order._id)}
-                  style={{
-                    padding: '10px 20px',
-                    background: '#3b82f6',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    fontSize: '14px',
-                    fontWeight: '500',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px'
-                  }}
-                >
-                  💬 View Messages
-                  {commentCounts[order._id] > 0 && (
-                    <span style={{
-                      background: '#fbbf24',
-                      color: '#1f2937',
-                      borderRadius: '50%',
-                      width: '24px',
-                      height: '24px',
-                      fontSize: '12px',
-                      fontWeight: '700',
+                <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                  <button
+                    onClick={() => handleShowComments(order._id)}
+                    style={{
+                      padding: '10px 20px',
+                      background: '#3b82f6',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '8px',
+                      cursor: 'pointer',
+                      fontSize: '14px',
+                      fontWeight: '500',
                       display: 'flex',
                       alignItems: 'center',
-                      justifyContent: 'center'
-                    }}>
-                      {commentCounts[order._id]}
-                    </span>
+                      gap: '8px'
+                    }}
+                  >
+                    💬 View Messages
+                    {commentCounts[order._id] > 0 && (
+                      <span style={{
+                        background: '#fbbf24',
+                        color: '#1f2937',
+                        borderRadius: '50%',
+                        width: '24px',
+                        height: '24px',
+                        fontSize: '12px',
+                        fontWeight: '700',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}>
+                        {commentCounts[order._id]}
+                      </span>
+                    )}
+                  </button>
+                  {['shipped', 'delivered', 'cancelled'].includes(order.status) && order.buyer && (
+                    <button
+                      onClick={() => handleShowFlagModal(order._id, order.buyer._id, order.buyer.name)}
+                      style={{
+                        padding: '10px 20px',
+                        background: '#dc2626',
+                        color: 'white',
+                        border: 'none',
+                        borderRadius: '8px',
+                        cursor: 'pointer',
+                        fontSize: '14px',
+                        fontWeight: '500',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px'
+                      }}
+                    >
+                      🚩 Flag Buyer
+                    </button>
                   )}
-                </button>
+                </div>
               </div>
             </div>
           </div>
@@ -510,6 +619,30 @@ const SellerOrders = () => {
           orderId={selectedOrderId}
           onClose={handleCloseComments}
           onCommentAdded={handleCommentAdded}
+        />
+      )}
+
+      {/* Flag Modal */}
+      {showFlagModal && flagData && (
+        <FlagModal
+          isOpen={showFlagModal}
+          onClose={handleCloseFlagModal}
+          orderId={flagData.orderId}
+          flaggedUserId={flagData.flaggedUserId}
+          flaggedUserName={flagData.flaggedUserName}
+          flaggedUserRole={flagData.flaggedUserRole}
+          onFlagSuccess={handleFlagSuccess}
+        />
+      )}
+
+      {/* Flag Details Modal */}
+      {showFlagDetails && selectedUser && (
+        <FlagDetailsModal
+          isOpen={showFlagDetails}
+          onClose={handleCloseFlagDetails}
+          userId={selectedUser.id}
+          userName={selectedUser.name}
+          userRole={selectedUser.role}
         />
       )}
     </div>

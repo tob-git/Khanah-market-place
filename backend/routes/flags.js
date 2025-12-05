@@ -298,4 +298,26 @@ router.get('/order/:orderId', async (req, res) => {
   }
 });
 
+// @desc    Get flag count for a specific user
+// @route   GET /api/flags/user/:userId/count
+// @access  Private
+router.get('/user/:userId/count', async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    const count = await Flag.countDocuments({ flaggedUser: userId });
+
+    res.json({
+      success: true,
+      count
+    });
+  } catch (error) {
+    console.error('Error fetching user flag count:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while fetching flag count'
+    });
+  }
+});
+
 module.exports = router;

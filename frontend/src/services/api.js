@@ -80,4 +80,13 @@ export const locationAPI = {
   getGovernorate: (governorate) => api.get(`/locations/${governorate}`),
 };
 
+// Flag API calls
+export const flagAPI = {
+  createFlag: (flagData) => api.post('/flags', flagData),
+  getMyFlags: () => api.get('/flags/my-flags'),
+  getReceivedFlags: () => api.get('/flags/received'),
+  getOrderFlags: (orderId) => api.get(`/flags/order/${orderId}`),
+  getUserFlagCount: (userId) => api.get(`/flags/user/${userId}/count`),
+};
+
 export default api;

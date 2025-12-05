@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { productAPI } from '../services/api';
+import { productAPI, flagAPI } from '../services/api';
+import FlagDetailsModal from '../components/FlagDetailsModal';
 
 const CategoryProducts = () => {
   const { categoryId } = useParams();
@@ -10,6 +11,9 @@ const CategoryProducts = () => {
   const [products, setProducts] = useState([]); // filtered/sorted products displayed
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [flagCounts, setFlagCounts] = useState({});
+  const [showFlagDetails, setShowFlagDetails] = useState(false);
+  const [selectedUser, setSelectedUser] = useState(null);
   // Filter state
   const [search, setSearch] = useState('');
   const [minPrice, setMinPrice] = useState('');
@@ -38,12 +42,48 @@ const CategoryProducts = () => {
       setAllProducts(fetched);
       setProducts(fetched); // initially display all
       setError('');
+
+      // Fetch flag counts for all sellers
+      await fetchFlagCounts(fetched);
     } catch (err) {
       console.error('Error fetching products:', err);
       setError(err.response?.data?.message || 'Failed to load products. Please try again later.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const fetchFlagCounts = async (products) => {
+    try {
+      const sellerIds = [...new Set(products.map(p => p.seller?._id).filter(id => id))];
+      const counts = {};
+
+      await Promise.all(
+        sellerIds.map(async (sellerId) => {
+          try {
+            const response = await flagAPI.getUserFlagCount(sellerId);
+            counts[sellerId] = response.data.count;
+          } catch (error) {
+            console.error(`Error fetching flag count for seller ${sellerId}:`, error);
+            counts[sellerId] = 0;
+          }
+        })
+      );
+
+      setFlagCounts(counts);
+    } catch (error) {
+      console.error('Error fetching flag counts:', error);
+    }
+  };
+
+  const handleShowFlagDetails = (userId, userName, userRole) => {
+    setSelectedUser({ id: userId, name: userName, role: userRole });
+    setShowFlagDetails(true);
+  };
+
+  const handleCloseFlagDetails = () => {
+    setShowFlagDetails(false);
+    setSelectedUser(null);
   };
 
   const applyFilters = () => {
@@ -414,6 +454,27 @@ const CategoryProducts = () => {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#666' }}>
                       <span>🏪</span>
                       <span>Seller: <strong>{product.seller?.name || 'Unknown'}</strong></span>
+                      {product.seller && (
+                        <button
+                          onClick={() => handleShowFlagDetails(product.seller._id, product.seller.name, 'seller')}
+                          style={{
+                            background: flagCounts[product.seller._id] > 0 ? '#fef2f2' : '#f0f9ff',
+                            color: flagCounts[product.seller._id] > 0 ? '#dc2626' : '#0369a1',
+                            border: 'none',
+                            padding: '2px 6px',
+                            borderRadius: '10px',
+                            fontSize: '11px',
+                            fontWeight: '600',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '2px'
+                          }}
+                          title="View seller flags"
+                        >
+                          🚩 {flagCounts[product.seller._id] || 0}
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -447,6 +508,17 @@ const CategoryProducts = () => {
           </div>
         )}
       </div>
+
+      {/* Flag Details Modal */}
+      {showFlagDetails && selectedUser && (
+        <FlagDetailsModal
+          isOpen={showFlagDetails}
+          onClose={handleCloseFlagDetails}
+          userId={selectedUser.id}
+          userName={selectedUser.name}
+          userRole={selectedUser.role}
+        />
+      )}
     </div>
   );
 };
