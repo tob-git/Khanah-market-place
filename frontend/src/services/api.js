@@ -89,4 +89,11 @@ export const flagAPI = {
   getUserFlagCount: (userId) => api.get(`/flags/user/${userId}/count`),
 };
 
+// Rating API calls
+export const ratingAPI = {
+  createRating: (ratingData) => api.post('/ratings', ratingData),
+  getOrderRatings: (orderId) => api.get(`/ratings/order/${orderId}`),
+  getSellerAverageRating: (sellerId) => api.get(`/ratings/seller/${sellerId}/average`),
+};
+
 export default api;

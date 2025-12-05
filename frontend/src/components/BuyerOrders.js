@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { orderAPI, flagAPI } from '../services/api';
+import { orderAPI, flagAPI, ratingAPI } from '../services/api';
 import OrderComments from './OrderComments';
 import FlagModal from './FlagModal';
 import FlagDetailsModal from './FlagDetailsModal';
+import RatingModal from './RatingModal';
 
 const BuyerOrders = () => {
   const [orders, setOrders] = useState([]);
@@ -15,6 +16,9 @@ const BuyerOrders = () => {
   const [flagCounts, setFlagCounts] = useState({});
   const [showFlagDetails, setShowFlagDetails] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [showRatingModal, setShowRatingModal] = useState(false);
+  const [ratingData, setRatingData] = useState(null);
+  const [orderRatings, setOrderRatings] = useState({});
   const [notification, setNotification] = useState('');
 
   useEffect(() => {
@@ -36,8 +40,18 @@ const BuyerOrders = () => {
 
       // Fetch flag counts for all sellers in orders
       await fetchFlagCounts(fetchedOrders);
+
+      // Fetch ratings for all orders
+      await fetchOrderRatings(fetchedOrders);
     } catch (error) {
       console.error('Error fetching orders:', error);
+      if (error.response?.status === 403 || error.response?.status === 401) {
+        // Session expired or unauthorized
+        alert('Your session has expired. Please log in again.');
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.href = '/login';
+      }
     } finally {
       setLoading(false);
     }
@@ -67,6 +81,69 @@ const BuyerOrders = () => {
       setFlagCounts(counts);
     } catch (error) {
       console.error('Error fetching flag counts:', error);
+    }
+  };
+
+  const fetchOrderRatings = async (orders) => {
+    try {
+      const ratings = {};
+      const userStr = localStorage.getItem('user');
+      
+      if (!userStr) {
+        console.warn('No user found in localStorage - user may need to log in again');
+        // Initialize empty ratings for all products
+        orders.forEach(order => {
+          const orderRatingData = {};
+          order.items.forEach(item => {
+            orderRatingData[item.product._id] = { hasUserRating: false, userRating: null };
+          });
+          ratings[order._id] = orderRatingData;
+        });
+        setOrderRatings(ratings);
+        return;
+      }
+
+      const user = JSON.parse(userStr);
+      
+      if (!user._id) {
+        console.error('User ID not found in localStorage');
+        return;
+      }
+
+      await Promise.all(
+        orders.map(async (order) => {
+          try {
+            const response = await ratingAPI.getOrderRatings(order._id);
+            const orderRatingData = {};
+
+            // Group ratings by product
+            order.items.forEach(item => {
+              const productRating = response.data.data.find(rating =>
+                rating.product && rating.product._id === item.product._id &&
+                rating.buyer && rating.buyer._id === user._id
+              );
+              orderRatingData[item.product._id] = {
+                hasUserRating: !!productRating,
+                userRating: productRating ? productRating.rating : null
+              };
+            });
+
+            ratings[order._id] = orderRatingData;
+          } catch (error) {
+            console.error(`Error fetching ratings for order ${order._id}:`, error);
+            // Initialize empty ratings for all products in the order
+            const orderRatingData = {};
+            order.items.forEach(item => {
+              orderRatingData[item.product._id] = { hasUserRating: false, userRating: null };
+            });
+            ratings[order._id] = orderRatingData;
+          }
+        })
+      );
+
+      setOrderRatings(ratings);
+    } catch (error) {
+      console.error('Error fetching order ratings:', error);
     }
   };
 
@@ -121,6 +198,29 @@ const BuyerOrders = () => {
   const handleCloseFlagDetails = () => {
     setShowFlagDetails(false);
     setSelectedUser(null);
+  };
+
+  const handleShowRatingModal = (orderId, productId, productName, sellerName) => {
+    setRatingData({
+      orderId,
+      productId,
+      productName,
+      sellerName,
+      existingRating: orderRatings[orderId]?.[productId]?.userRating || null
+    });
+    setShowRatingModal(true);
+  };
+
+  const handleCloseRatingModal = () => {
+    setShowRatingModal(false);
+    setRatingData(null);
+  };
+
+  const handleRatingSuccess = (action = 'submitted') => {
+    setNotification(`⭐ Rating ${action} successfully!`);
+    setTimeout(() => setNotification(''), 5000);
+    // Refresh orders to update rating display
+    fetchOrders();
   };
 
   const handleCommentAdded = () => {
@@ -266,17 +366,34 @@ const BuyerOrders = () => {
                   </p>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <span style={{
-                    padding: '6px 12px',
-                    background: getStatusBgColor(order.status),
-                    color: getStatusColor(order.status),
-                    borderRadius: '16px',
-                    fontSize: '13px',
-                    fontWeight: '600',
-                    textTransform: 'capitalize'
-                  }}>
-                    {order.status}
-                  </span>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+                    <span style={{
+                      padding: '6px 12px',
+                      background: getStatusBgColor(order.status),
+                      color: getStatusColor(order.status),
+                      borderRadius: '16px',
+                      fontSize: '13px',
+                      fontWeight: '600',
+                      textTransform: 'capitalize'
+                    }}>
+                      {order.status}
+                    </span>
+                    {orderRatings[order._id] && (() => {
+                      const orderRatingData = orderRatings[order._id];
+                      const productRatings = Object.values(orderRatingData);
+                      const totalRatings = productRatings.filter(r => r.hasUserRating).length;
+                      const averageRating = totalRatings > 0
+                        ? productRatings.reduce((sum, r) => sum + (r.userRating || 0), 0) / totalRatings
+                        : 0;
+
+                      return totalRatings > 0 ? (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: '#6b7280' }}>
+                          <span>⭐ {averageRating.toFixed(1)}</span>
+                          <span>({totalRatings})</span>
+                        </div>
+                      ) : null;
+                    })()}
+                  </div>
                   <span style={{
                     fontSize: '18px',
                     fontWeight: '700',
@@ -380,6 +497,24 @@ const BuyerOrders = () => {
                           title="Flag this seller"
                         >
                           🚩 Flag Seller
+                        </button>
+                      )}
+                      {order.status === 'delivered' && item.seller && (
+                        <button
+                          onClick={() => handleShowRatingModal(order._id, item.product._id, item.productName, item.seller.name)}
+                          style={{
+                            background: orderRatings[order._id]?.[item.product._id]?.hasUserRating ? '#fbbf24' : '#10b981',
+                            color: 'white',
+                            border: 'none',
+                            padding: '4px 8px',
+                            borderRadius: '4px',
+                            cursor: 'pointer',
+                            fontSize: '11px',
+                            fontWeight: '500'
+                          }}
+                          title={orderRatings[order._id]?.[item.product._id]?.hasUserRating ? 'Edit rating' : 'Rate this product'}
+                        >
+                          {orderRatings[order._id]?.[item.product._id]?.hasUserRating ? '⭐ Edit' : '⭐ Rate'}
                         </button>
                       )}
                     </div>
@@ -489,6 +624,8 @@ const BuyerOrders = () => {
                     Cancel Order
                   </button>
                 )}
+
+
               </div>
             </div>
           </div>
@@ -544,6 +681,20 @@ const BuyerOrders = () => {
           userId={selectedUser.id}
           userName={selectedUser.name}
           userRole={selectedUser.role}
+        />
+      )}
+
+      {/* Rating Modal */}
+      {showRatingModal && ratingData && (
+        <RatingModal
+          isOpen={showRatingModal}
+          onClose={handleCloseRatingModal}
+          orderId={ratingData.orderId}
+          productId={ratingData.productId}
+          productName={ratingData.productName}
+          sellerName={ratingData.sellerName}
+          onRatingSuccess={handleRatingSuccess}
+          existingRating={ratingData.existingRating}
         />
       )}
     </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { orderAPI, flagAPI } from '../services/api';
+import { orderAPI, flagAPI, ratingAPI } from '../services/api';
 import OrderComments from './OrderComments';
 import FlagModal from './FlagModal';
 import FlagDetailsModal from './FlagDetailsModal';
@@ -16,6 +16,7 @@ const SellerOrders = () => {
   const [flagCounts, setFlagCounts] = useState({});
   const [showFlagDetails, setShowFlagDetails] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [orderRatings, setOrderRatings] = useState({});
   const [notification, setNotification] = useState('');
 
   useEffect(() => {
@@ -37,6 +38,9 @@ const SellerOrders = () => {
 
       // Fetch flag counts for all buyers in orders
       await fetchFlagCounts(fetchedOrders);
+
+      // Fetch ratings for all orders
+      await fetchOrderRatings(fetchedOrders);
     } catch (error) {
       console.error('Error fetching orders:', error);
     } finally {
@@ -66,6 +70,31 @@ const SellerOrders = () => {
       setFlagCounts(counts);
     } catch (error) {
       console.error('Error fetching flag counts:', error);
+    }
+  };
+
+  const fetchOrderRatings = async (orders) => {
+    try {
+      const ratings = {};
+
+      await Promise.all(
+        orders.map(async (order) => {
+          try {
+            const response = await ratingAPI.getOrderRatings(order._id);
+            ratings[order._id] = {
+              averageRating: response.data.averageRating,
+              totalRatings: response.data.count
+            };
+          } catch (error) {
+            console.error(`Error fetching ratings for order ${order._id}:`, error);
+            ratings[order._id] = { averageRating: 0, totalRatings: 0 };
+          }
+        })
+      );
+
+      setOrderRatings(ratings);
+    } catch (error) {
+      console.error('Error fetching order ratings:', error);
     }
   };
 
@@ -162,7 +191,7 @@ const SellerOrders = () => {
   };
 
   const handleFlagSuccess = () => {
-    setNotification('🚩 Buyer flagged successfully!');
+    setNotification('🚩 Buyer flagged successfully! Our team will review this report.');
     setTimeout(() => setNotification(''), 5000);
   };
 
@@ -342,17 +371,34 @@ const SellerOrders = () => {
                     )}
                   </p>
                 </div>
-                <span style={{
-                  padding: '6px 12px',
-                  background: getStatusBgColor(order.status),
-                  color: getStatusColor(order.status),
-                  borderRadius: '16px',
-                  fontSize: '13px',
-                  fontWeight: '600',
-                  textTransform: 'capitalize'
-                }}>
-                  {order.status}
-                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+                    <span style={{
+                      padding: '6px 12px',
+                      background: getStatusBgColor(order.status),
+                      color: getStatusColor(order.status),
+                      borderRadius: '16px',
+                      fontSize: '13px',
+                      fontWeight: '600',
+                      textTransform: 'capitalize'
+                    }}>
+                      {order.status}
+                    </span>
+                    {orderRatings[order._id] && orderRatings[order._id].totalRatings > 0 && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: '#6b7280' }}>
+                        <span>⭐ {orderRatings[order._id].averageRating}</span>
+                        <span>({orderRatings[order._id].totalRatings})</span>
+                      </div>
+                    )}
+                  </div>
+                  <span style={{
+                    fontSize: '18px',
+                    fontWeight: '700',
+                    color: '#1f2937'
+                  }}>
+                    {formatPrice(order.totalAmount)}
+                  </span>
+                </div>
               </div>
             </div>
 

@@ -16,6 +16,7 @@ const superuserRoutes = require('./routes/superuser');
 const categoryRoutes = require('./routes/categories');
 const locationRoutes = require('./routes/locations');
 const flagRoutes = require('./routes/flags');
+const ratingRoutes = require('./routes/ratings');
 
 // Load environment variables
 dotenv.config();
@@ -57,6 +58,7 @@ app.use('/api/superuser/categories', categoryRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/locations', locationRoutes);
 app.use('/api/flags', flagRoutes);
+app.use('/api/ratings', ratingRoutes);
 
 // Basic route
 app.get('/', (req, res) => {

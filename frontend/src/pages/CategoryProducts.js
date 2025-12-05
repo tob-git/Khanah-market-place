@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { productAPI, flagAPI } from '../services/api';
+import { productAPI, flagAPI, ratingAPI } from '../services/api';
 import FlagDetailsModal from '../components/FlagDetailsModal';
 
 const CategoryProducts = () => {
@@ -14,6 +14,7 @@ const CategoryProducts = () => {
   const [flagCounts, setFlagCounts] = useState({});
   const [showFlagDetails, setShowFlagDetails] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [sellerRatings, setSellerRatings] = useState({});
   // Filter state
   const [search, setSearch] = useState('');
   const [minPrice, setMinPrice] = useState('');
@@ -45,6 +46,9 @@ const CategoryProducts = () => {
 
       // Fetch flag counts for all sellers
       await fetchFlagCounts(fetched);
+
+      // Fetch seller ratings
+      await fetchSellerRatings(fetched);
     } catch (err) {
       console.error('Error fetching products:', err);
       setError(err.response?.data?.message || 'Failed to load products. Please try again later.');
@@ -73,6 +77,32 @@ const CategoryProducts = () => {
       setFlagCounts(counts);
     } catch (error) {
       console.error('Error fetching flag counts:', error);
+    }
+  };
+
+  const fetchSellerRatings = async (products) => {
+    try {
+      const sellerIds = [...new Set(products.map(p => p.seller?._id).filter(id => id))];
+      const ratings = {};
+
+      await Promise.all(
+        sellerIds.map(async (sellerId) => {
+          try {
+            const response = await ratingAPI.getSellerAverageRating(sellerId);
+            ratings[sellerId] = {
+              averageRating: response.data.averageRating,
+              totalRatings: response.data.totalRatings
+            };
+          } catch (error) {
+            console.error(`Error fetching rating for seller ${sellerId}:`, error);
+            ratings[sellerId] = { averageRating: 0, totalRatings: 0 };
+          }
+        })
+      );
+
+      setSellerRatings(ratings);
+    } catch (error) {
+      console.error('Error fetching seller ratings:', error);
     }
   };
 
@@ -454,6 +484,11 @@ const CategoryProducts = () => {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#666' }}>
                       <span>🏪</span>
                       <span>Seller: <strong>{product.seller?.name || 'Unknown'}</strong></span>
+                      {product.seller && sellerRatings[product.seller._id]?.totalRatings > 0 && (
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '2px', fontSize: '12px', color: '#fbbf24' }}>
+                          ⭐ {sellerRatings[product.seller._id].averageRating} ({sellerRatings[product.seller._id].totalRatings})
+                        </span>
+                      )}
                       {product.seller && (
                         <button
                           onClick={() => handleShowFlagDetails(product.seller._id, product.seller.name, 'seller')}

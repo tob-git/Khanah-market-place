@@ -17,6 +17,7 @@ const initialState = {
 const authReducer = (state, action) => {
   switch (action.type) {
     case 'USER_LOADED':
+      localStorage.setItem('user', JSON.stringify(action.payload));
       return {
         ...state,
         isAuthenticated: true,
@@ -26,6 +27,7 @@ const authReducer = (state, action) => {
     case 'LOGIN_SUCCESS':
     case 'REGISTER_SUCCESS':
       localStorage.setItem('token', action.payload.token);
+      localStorage.setItem('user', JSON.stringify(action.payload));
       return {
         ...state,
         token: action.payload.token,
@@ -39,6 +41,7 @@ const authReducer = (state, action) => {
     case 'REGISTER_FAIL':
     case 'LOGOUT':
       localStorage.removeItem('token');
+      localStorage.removeItem('user');
       return {
         ...state,
         token: null,
