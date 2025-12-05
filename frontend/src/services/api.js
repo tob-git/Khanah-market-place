@@ -94,6 +94,7 @@ export const ratingAPI = {
   createRating: (ratingData) => api.post('/ratings', ratingData),
   getOrderRatings: (orderId) => api.get(`/ratings/order/${orderId}`),
   getSellerAverageRating: (sellerId) => api.get(`/ratings/seller/${sellerId}/average`),
+  getProductAverageRating: (productId) => api.get(`/ratings/product/${productId}/average`),
 };
 
 export default api;

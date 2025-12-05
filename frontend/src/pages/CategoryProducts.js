@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { productAPI, flagAPI, ratingAPI } from '../services/api';
 import FlagDetailsModal from '../components/FlagDetailsModal';
+import Header from '../components/Header';
 
 const CategoryProducts = () => {
   const { categoryId } = useParams();
@@ -188,47 +189,8 @@ const CategoryProducts = () => {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
-      {/* Header */}
-      <div style={{
-        background: 'rgba(255, 255, 255, 0.95)',
-        backdropFilter: 'blur(10px)',
-        borderBottom: '1px solid rgba(255, 255, 255, 0.2)',
-        padding: '20px 0',
-        marginBottom: '40px'
-      }}>
-        <div className="container" style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center'
-        }}>
-          <div>
-            <h1 style={{ margin: 0, color: '#333', fontSize: '32px' }}>
-              📦 {category?.name || 'Category'}
-            </h1>
-            {category?.description && (
-              <p style={{ margin: '5px 0 0 0', color: '#666', fontSize: '16px' }}>
-                {category.description}
-              </p>
-            )}
-          </div>
-          <button
-            onClick={() => navigate('/categories')}
-            style={{
-              background: '#007bff',
-              color: 'white',
-              border: 'none',
-              padding: '10px 20px',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              fontSize: '14px',
-              fontWeight: '500'
-            }}
-          >
-            ← Back to Categories
-          </button>
-        </div>
-      </div>
+    <div style={{ minHeight: '100vh', background: 'var(--kh-gray-50)' }}>
+      <Header activePage="categories" />
 
       {/* Main Content */}
       <div className="container" style={{ paddingBottom: '40px' }}>
@@ -246,50 +208,40 @@ const CategoryProducts = () => {
         )}
 
         {/* Filters */}
-        <div style={{
-          marginBottom: '20px',
-          padding: '15px',
-          background: 'rgba(255, 255, 255, 0.95)',
-          borderRadius: '10px',
-          boxShadow: '0 4px 16px rgba(0, 0, 0, 0.06)',
-          display: 'flex',
-          gap: '12px',
-          alignItems: 'center',
-          flexWrap: 'wrap'
-        }}>
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search products..."
-            style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #ddd', flex: '1 1 220px' }}
-          />
+        <div className="filter-panel">
+          <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="🔍 Search products..."
+              style={{ padding: '10px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--kh-gray-300)', flex: '1 1 220px' }}
+            />
 
-          <input
-            type="number"
-            min="0"
-            value={minPrice}
-            onChange={(e) => setMinPrice(e.target.value)}
-            placeholder="Min price"
-            style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #ddd', width: '120px' }}
-          />
+            <input
+              type="number"
+              min="0"
+              value={minPrice}
+              onChange={(e) => setMinPrice(e.target.value)}
+              placeholder="Min price"
+              style={{ padding: '10px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--kh-gray-300)', width: '120px' }}
+            />
 
-          <input
-            type="number"
-            min="0"
-            value={maxPrice}
-            onChange={(e) => setMaxPrice(e.target.value)}
-            placeholder="Max price"
-            style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #ddd', width: '120px' }}
-          />
+            <input
+              type="number"
+              min="0"
+              value={maxPrice}
+              onChange={(e) => setMaxPrice(e.target.value)}
+              placeholder="Max price"
+              style={{ padding: '10px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--kh-gray-300)', width: '120px' }}
+            />
 
-          <select value={sort} onChange={(e) => setSort(e.target.value)} style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #ddd' }}>
-            <option value="">Sort</option>
-            <option value="price_asc">Price: Low → High</option>
-            <option value="price_desc">Price: High → Low</option>
-            <option value="newest">Newest</option>
-          </select>
+            <select value={sort} onChange={(e) => setSort(e.target.value)}>
+              <option value="">Sort by</option>
+              <option value="price_asc">Price: Low → High</option>
+              <option value="price_desc">Price: High → Low</option>
+              <option value="newest">Newest First</option>
+            </select>
 
-          <div style={{ marginLeft: 'auto', display: 'flex', gap: '8px' }}>
             <button
               onClick={() => {
                 setSearch('');
@@ -298,9 +250,9 @@ const CategoryProducts = () => {
                 setSort('');
                 setError('');
               }}
-              style={{ background: '#6c757d', color: 'white', border: 'none', padding: '8px 14px', borderRadius: '8px', cursor: 'pointer' }}
+              className="btn btn-ghost"
             >
-              Clear
+              Clear Filters
             </button>
           </div>
         </div>

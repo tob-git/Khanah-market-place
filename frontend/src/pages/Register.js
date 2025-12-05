@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import iconImage from '../assets/icon.png';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -88,83 +89,145 @@ const Register = () => {
   };
 
   return (
-    <div className="auth-container">
-      <div className="auth-card">
-        <div className="auth-header">
-          <h1>Create Account</h1>
-          <p>Join Khanah today</p>
+    <div className="auth-container" style={{
+      background: 'linear-gradient(135deg, var(--kh-navy) 0%, var(--kh-charcoal) 100%)'
+    }}>
+      <div className="auth-card" style={{
+        maxWidth: '440px',
+        boxShadow: 'var(--shadow-lg)'
+      }}>
+        {/* Brand */}
+        <div style={{ textAlign: 'center', marginBottom: '32px' }}>
+          <div className="brand" style={{ justifyContent: 'center', marginBottom: '16px', fontSize: '28px' }}>
+            <span className="mark" style={{ width: '56px', height: '56px', background: 'transparent' }}>
+              <img 
+                src={iconImage} 
+                alt="Khanah" 
+                style={{
+                  width: '48px',
+                  height: '48px',
+                  objectFit: 'contain'
+                }}
+              />
+            </span>
+            <span>KHANAH</span>
+          </div>
+          <h1 style={{ fontSize: '24px', fontWeight: '700', color: 'var(--kh-gray-900)', marginBottom: '8px' }}>Create Account</h1>
+          <p className="muted" style={{ fontSize: '15px' }}>Join Khanah marketplace today</p>
         </div>
 
         <form onSubmit={onSubmit}>
           <div className="form-group">
+            <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: 'var(--kh-gray-700)' }}>
+              👤 Full Name
+            </label>
             <input
               type="text"
-              placeholder="Full Name"
+              placeholder="Enter your full name"
               name="name"
               value={name}
               onChange={onChange}
-              className={`form-control ${errors.name ? 'error-border' : ''}`}
+              className="form-control"
+              style={{
+                borderColor: errors.name ? 'var(--kh-coral)' : 'var(--kh-gray-300)',
+                fontSize: '15px'
+              }}
               required
             />
-            {errors.name && <div className="error">{errors.name}</div>}
+            {errors.name && <div className="error" style={{ marginTop: '6px' }}>⚠️ {errors.name}</div>}
           </div>
 
           <div className="form-group">
+            <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: 'var(--kh-gray-700)' }}>
+              📧 Email Address
+            </label>
             <input
               type="email"
-              placeholder="Email Address"
+              placeholder="your@email.com"
               name="email"
               value={email}
               onChange={onChange}
-              className={`form-control ${errors.email ? 'error-border' : ''}`}
+              className="form-control"
+              style={{
+                borderColor: errors.email ? 'var(--kh-coral)' : 'var(--kh-gray-300)',
+                fontSize: '15px'
+              }}
               required
             />
-            {errors.email && <div className="error">{errors.email}</div>}
+            {errors.email && <div className="error" style={{ marginTop: '6px' }}>⚠️ {errors.email}</div>}
           </div>
 
           <div className="form-group">
+            <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: 'var(--kh-gray-700)' }}>
+              🏪 Account Type
+            </label>
             <select
               name="role"
               value={role}
               onChange={onChange}
               className="form-control"
+              style={{ fontSize: '15px' }}
             >
-              <option value="user">Buyer</option>
-              <option value="seller">Seller</option>
+              <option value="user">🛒 Buyer - Browse and purchase products</option>
+              <option value="seller">🏬 Seller - Sell your products</option>
             </select>
           </div>
 
           <div className="form-group">
+            <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: 'var(--kh-gray-700)' }}>
+              🔒 Password
+            </label>
             <input
               type="password"
-              placeholder="Password"
+              placeholder="At least 6 characters"
               name="password"
               value={password}
               onChange={onChange}
-              className={`form-control ${errors.password ? 'error-border' : ''}`}
+              className="form-control"
+              style={{
+                borderColor: errors.password ? 'var(--kh-coral)' : 'var(--kh-gray-300)',
+                fontSize: '15px'
+              }}
               minLength="6"
               required
             />
-            {errors.password && <div className="error">{errors.password}</div>}
+            {errors.password && <div className="error" style={{ marginTop: '6px' }}>⚠️ {errors.password}</div>}
           </div>
 
           <div className="form-group">
+            <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: 'var(--kh-gray-700)' }}>
+              🔐 Confirm Password
+            </label>
             <input
               type="password"
-              placeholder="Confirm Password"
+              placeholder="Re-enter your password"
               name="confirmPassword"
               value={confirmPassword}
               onChange={onChange}
-              className={`form-control ${errors.confirmPassword ? 'error-border' : ''}`}
+              className="form-control"
+              style={{
+                borderColor: errors.confirmPassword ? 'var(--kh-coral)' : 'var(--kh-gray-300)',
+                fontSize: '15px'
+              }}
               minLength="6"
               required
             />
-            {errors.confirmPassword && <div className="error">{errors.confirmPassword}</div>}
+            {errors.confirmPassword && <div className="error" style={{ marginTop: '6px' }}>⚠️ {errors.confirmPassword}</div>}
           </div>
 
           {(errors.submit || error) && (
-            <div className="error" style={{ marginBottom: '15px', textAlign: 'center' }}>
-              {errors.submit || error}
+            <div style={{
+              background: 'rgba(255, 107, 107, 0.1)',
+              border: '1px solid var(--kh-coral)',
+              borderRadius: 'var(--radius-md)',
+              padding: '12px 16px',
+              marginBottom: '20px',
+              color: 'var(--kh-coral)',
+              fontSize: '14px',
+              fontWeight: '500',
+              textAlign: 'center'
+            }}>
+              ⚠️ {errors.submit || error}
             </div>
           )}
 
@@ -172,17 +235,30 @@ const Register = () => {
             type="submit"
             className="btn btn-primary"
             disabled={loading}
-            style={{ width: '100%' }}
+            style={{
+              width: '100%',
+              padding: '14px',
+              fontSize: '16px',
+              fontWeight: '600',
+              opacity: loading ? 0.7 : 1,
+              cursor: loading ? 'not-allowed' : 'pointer'
+            }}
           >
-            {loading ? 'Creating Account...' : 'Create Account'}
+            {loading ? '⏳ Creating Account...' : '🎉 Create Account'}
           </button>
         </form>
 
-        <div className="auth-link">
-          <p>
-            Already have an account?{' '}
-            <Link to="/login">Sign in here</Link>
-          </p>
+        <div className="auth-link" style={{ marginTop: '32px' }}>
+          <div style={{
+            textAlign: 'center',
+            paddingTop: '24px',
+            borderTop: '1px solid var(--kh-gray-200)',
+            fontSize: '14px',
+            color: 'var(--kh-gray-600)'
+          }}>
+            <span>Already have an account? </span>
+            <Link to="/login" style={{ color: 'var(--kh-navy)', fontWeight: '600', textDecoration: 'none' }}>Sign in here →</Link>
+          </div>
         </div>
       </div>
     </div>

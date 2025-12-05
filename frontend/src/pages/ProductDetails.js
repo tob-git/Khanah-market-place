@@ -66,32 +66,22 @@ const ProductDetails = () => {
 
   if (error || !product) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8f9fa' }}>
-        <div style={{
-          background: 'white',
-          borderRadius: '12px',
-          padding: '60px 30px',
-          textAlign: 'center',
-          border: '1px solid #e5e7eb',
-          maxWidth: '400px'
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--kh-gray-50)' }}>
+        <div className="empty-state" style={{
+          background: 'var(--kh-white)',
+          borderRadius: 'var(--radius-lg)',
+          border: '1px solid var(--kh-gray-200)',
+          maxWidth: '400px',
+          padding: '60px 30px'
         }}>
-          <div style={{ fontSize: '64px', marginBottom: '20px' }}>❌</div>
-          <h3 style={{ color: '#1f2937', marginBottom: '10px' }}>Product Not Found</h3>
-          <p style={{ color: '#6b7280', marginBottom: '20px' }}>
+          <div className="empty-state-icon">❌</div>
+          <h3>Product Not Found</h3>
+          <p>
             {error || 'The product you are looking for does not exist.'}
           </p>
           <button
             onClick={() => navigate('/dashboard')}
-            style={{
-              background: '#007bff',
-              color: 'white',
-              border: 'none',
-              padding: '12px 24px',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              fontSize: '14px',
-              fontWeight: '500'
-            }}
+            className="btn btn-primary"
           >
             Back to Home
           </button>

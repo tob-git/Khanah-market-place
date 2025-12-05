@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { categoryAPI } from '../services/api';
+import Header from '../components/Header';
 
 const Categories = () => {
   const navigate = useNavigate();
@@ -42,101 +43,46 @@ const Categories = () => {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
-      {/* Header */}
-      <div style={{
-        background: 'rgba(255, 255, 255, 0.95)',
-        backdropFilter: 'blur(10px)',
-        borderBottom: '1px solid rgba(255, 255, 255, 0.2)',
-        padding: '20px 0',
-        marginBottom: '40px'
-      }}>
-        <div className="container" style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center'
-        }}>
-          <div>
-            <h1 style={{ margin: 0, color: '#333', fontSize: '32px' }}>
-              📂 Browse Categories
-            </h1>
-            <p style={{ margin: '5px 0 0 0', color: '#666', fontSize: '16px' }}>
-              Explore products by category
-            </p>
-          </div>
-          <button
-            onClick={() => navigate('/dashboard')}
-            style={{
-              background: '#007bff',
-              color: 'white',
-              border: 'none',
-              padding: '10px 20px',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              fontSize: '14px',
-              fontWeight: '500'
-            }}
-          >
-            ← Back to Dashboard
-          </button>
-        </div>
-      </div>
+    <div style={{ minHeight: '100vh', background: 'var(--kh-gray-50)' }}>
+      <Header activePage="categories" />
 
       {/* Main Content */}
-      <div className="container" style={{ paddingBottom: '40px' }}>
+      <div className="container" style={{ paddingTop: '32px', paddingBottom: '40px' }}>
         {error && (
           <div style={{
-            background: 'rgba(220, 53, 69, 0.1)',
-            border: '1px solid rgba(220, 53, 69, 0.3)',
-            borderRadius: '10px',
+            background: 'rgba(255, 107, 107, 0.1)',
+            border: '1px solid var(--kh-coral)',
+            borderRadius: 'var(--radius-md)',
             padding: '15px',
             marginBottom: '20px',
-            color: '#dc3545'
+            color: 'var(--kh-coral)',
+            fontWeight: '500'
           }}>
             {error}
           </div>
         )}
 
         {categories.length === 0 ? (
-          <div style={{
-            background: 'rgba(255, 255, 255, 0.95)',
-            borderRadius: '15px',
-            padding: '60px 30px',
-            textAlign: 'center',
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)'
+          <div className="empty-state" style={{
+            background: 'var(--kh-white)',
+            borderRadius: 'var(--radius-lg)',
+            border: '1px solid var(--kh-gray-200)'
           }}>
-            <div style={{ fontSize: '64px', marginBottom: '20px' }}>📂</div>
-            <h3 style={{ color: '#333', marginBottom: '10px' }}>No Categories Available</h3>
-            <p style={{ color: '#666' }}>There are no active categories at the moment.</p>
+            <div className="empty-state-icon">📂</div>
+            <h3>No Categories Available</h3>
+            <p>There are no active categories at the moment.</p>
           </div>
         ) : (
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-            gap: '25px'
-          }}>
+          <div className="grid">
             {categories.map((category) => (
-              <div
+              <article
                 key={category._id}
                 onClick={() => handleCategoryClick(category._id)}
+                className="card"
                 style={{
-                  background: 'rgba(255, 255, 255, 0.95)',
-                  backdropFilter: 'blur(10px)',
-                  borderRadius: '15px',
-                  padding: '30px',
-                  boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)',
-                  border: '1px solid rgba(255, 255, 255, 0.2)',
                   cursor: 'pointer',
-                  transition: 'all 0.3s ease',
-                  textAlign: 'center'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = 'translateY(-10px)';
-                  e.currentTarget.style.boxShadow = '0 12px 40px rgba(0, 0, 0, 0.2)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.boxShadow = '0 8px 32px rgba(0, 0, 0, 0.1)';
+                  textAlign: 'center',
+                  padding: '30px'
                 }}
               >
                 <div style={{
@@ -144,7 +90,7 @@ const Categories = () => {
                   height: '80px',
                   margin: '0 auto 20px',
                   borderRadius: '50%',
-                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  background: 'linear-gradient(135deg, var(--kh-navy) 0%, var(--kh-charcoal) 100%)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -155,17 +101,16 @@ const Categories = () => {
                 
                 <h3 style={{
                   margin: '0 0 10px 0',
-                  color: '#333',
                   fontSize: '20px',
-                  fontWeight: '600'
+                  fontWeight: '600',
+                  color: 'var(--kh-gray-900)'
                 }}>
                   {category.name}
                 </h3>
                 
                 {category.description && (
-                  <p style={{
+                  <p className="muted" style={{
                     margin: '0 0 15px 0',
-                    color: '#666',
                     fontSize: '14px',
                     lineHeight: '1.5'
                   }}>
@@ -176,17 +121,17 @@ const Categories = () => {
                 <div style={{
                   marginTop: '15px',
                   paddingTop: '15px',
-                  borderTop: '1px solid #eee'
+                  borderTop: '1px solid var(--kh-gray-200)'
                 }}>
                   <span style={{
-                    color: '#007bff',
+                    color: 'var(--kh-mint)',
                     fontSize: '14px',
-                    fontWeight: '500'
+                    fontWeight: '600'
                   }}>
                     View Products →
                   </span>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         )}

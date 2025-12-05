@@ -214,4 +214,37 @@ router.get('/seller/:sellerId/average', async (req, res) => {
   }
 });
 
+// @desc    Get average rating for a product
+// @route   GET /api/ratings/product/:productId/average
+// @access  Public
+router.get('/product/:productId/average', async (req, res) => {
+  try {
+    const { productId } = req.params;
+
+    const ratings = await Rating.find({ product: productId });
+
+    if (ratings.length === 0) {
+      return res.json({
+        success: true,
+        averageRating: 0,
+        totalRatings: 0
+      });
+    }
+
+    const averageRating = ratings.reduce((sum, r) => sum + r.rating, 0) / ratings.length;
+
+    res.json({
+      success: true,
+      averageRating: Math.round(averageRating * 10) / 10,
+      totalRatings: ratings.length
+    });
+  } catch (error) {
+    console.error('Error fetching product average rating:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while fetching product rating'
+    });
+  }
+});
+
 module.exports = router;

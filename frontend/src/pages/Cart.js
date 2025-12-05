@@ -15,66 +15,38 @@ const Cart = () => {
 
   if (items.length === 0) {
     return (
-      <div style={{ minHeight: '100vh', background: '#f8f9fa' }}>
+      <div style={{ minHeight: '100vh', background: 'var(--kh-gray-50)' }}>
         {/* Header */}
-        <div style={{
-          background: 'white',
-          borderBottom: '1px solid #e5e7eb',
-          padding: '20px 0',
-          marginBottom: '40px'
-        }}>
-          <div className="container" style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center'
-          }}>
-            <h1 style={{ margin: 0, color: '#1f2937', fontSize: '24px', fontWeight: '600' }}>
+        <header className="header">
+          <div className="container header-content">
+            <h1 style={{ margin: 0, fontSize: '24px', fontWeight: '600' }}>
               🛒 Shopping Cart
             </h1>
             <button
               onClick={() => navigate('/dashboard')}
-              style={{
-                background: '#6c757d',
-                color: 'white',
-                border: 'none',
-                padding: '10px 20px',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                fontSize: '14px',
-                fontWeight: '500'
-              }}
+              className="btn btn-ghost"
             >
               ← Back to Home
             </button>
           </div>
-        </div>
+        </header>
 
         {/* Empty Cart */}
-        <div className="container">
-          <div style={{
-            background: 'white',
-            borderRadius: '12px',
-            padding: '60px 30px',
-            textAlign: 'center',
-            border: '1px solid #e5e7eb'
+        <div className="container" style={{ paddingTop: '32px' }}>
+          <div className="empty-state" style={{
+            background: 'var(--kh-white)',
+            borderRadius: 'var(--radius-lg)',
+            border: '1px solid var(--kh-gray-200)',
+            padding: '60px 30px'
           }}>
-            <div style={{ fontSize: '64px', marginBottom: '20px' }}>🛒</div>
-            <h3 style={{ color: '#1f2937', marginBottom: '10px', fontSize: '24px' }}>Your Cart is Empty</h3>
-            <p style={{ color: '#6b7280', marginBottom: '20px', fontSize: '16px' }}>
+            <div className="empty-state-icon">🛒</div>
+            <h3>Your Cart is Empty</h3>
+            <p>
               Add some products to get started!
             </p>
             <button
               onClick={() => navigate('/dashboard')}
-              style={{
-                background: '#007bff',
-                color: 'white',
-                border: 'none',
-                padding: '12px 24px',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                fontSize: '14px',
-                fontWeight: '500'
-              }}
+              className="btn btn-primary"
             >
               Browse Products
             </button>
@@ -85,42 +57,21 @@ const Cart = () => {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f8f9fa' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--kh-gray-50)' }}>
       {/* Header */}
-      <div style={{
-        background: 'white',
-        borderBottom: '1px solid #e5e7eb',
-        padding: '20px 0',
-        marginBottom: '40px',
-        position: 'sticky',
-        top: 0,
-        zIndex: 100
-      }}>
-        <div className="container" style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center'
-        }}>
-          <h1 style={{ margin: 0, color: '#1f2937', fontSize: '24px', fontWeight: '600' }}>
+      <header className="header">
+        <div className="container header-content">
+          <h1 style={{ margin: 0, fontSize: '24px', fontWeight: '600' }}>
             🛒 Shopping Cart ({totalItems} {totalItems === 1 ? 'item' : 'items'})
           </h1>
           <button
             onClick={() => navigate('/dashboard')}
-            style={{
-              background: '#6c757d',
-              color: 'white',
-              border: 'none',
-              padding: '10px 20px',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              fontSize: '14px',
-              fontWeight: '500'
-            }}
+            className="btn btn-ghost"
           >
             ← Continue Shopping
           </button>
         </div>
-      </div>
+      </header>
 
       {/* Main Content */}
       <div className="container" style={{ paddingBottom: '40px' }}>

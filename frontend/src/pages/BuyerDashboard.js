@@ -2,8 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { productAPI, categoryAPI } from '../services/api';
+import { productAPI, categoryAPI, ratingAPI } from '../services/api';
 import BuyerOrders from '../components/BuyerOrders';
+import Header from '../components/Header';
 import iconImage from '../assets/icon.png';
 
 const BuyerDashboard = () => {
@@ -14,25 +15,13 @@ const BuyerDashboard = () => {
   const [recentProducts, setRecentProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [showProfileMenu, setShowProfileMenu] = useState(false);
-  const profileMenuRef = useRef(null);
+  const [productRatings, setProductRatings] = useState({});
 
   useEffect(() => {
     if (currentView === 'marketplace') {
       fetchMarketplaceData();
     }
   }, [currentView]);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target)) {
-        setShowProfileMenu(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   const fetchMarketplaceData = async () => {
     try {
@@ -41,12 +30,41 @@ const BuyerDashboard = () => {
         productAPI.getAllProducts({ limit: 8, sort: '-createdAt' }),
         categoryAPI.getActiveCategories()
       ]);
-      setRecentProducts(productsRes.data.data || []);
+      const fetchedProducts = productsRes.data.data || [];
+      setRecentProducts(fetchedProducts);
       setCategories(categoriesRes.data.data || []);
+      
+      // Fetch product ratings
+      await fetchProductRatings(fetchedProducts);
     } catch (error) {
       console.error('Error fetching marketplace data:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchProductRatings = async (products) => {
+    try {
+      const ratings = {};
+
+      await Promise.all(
+        products.map(async (product) => {
+          try {
+            const response = await ratingAPI.getProductAverageRating(product._id);
+            ratings[product._id] = {
+              averageRating: response.data.averageRating,
+              totalRatings: response.data.totalRatings
+            };
+          } catch (error) {
+            console.error(`Error fetching ratings for product ${product._id}:`, error);
+            ratings[product._id] = { averageRating: 0, totalRatings: 0 };
+          }
+        })
+      );
+
+      setProductRatings(ratings);
+    } catch (error) {
+      console.error('Error fetching product ratings:', error);
     }
   };
 
@@ -62,340 +80,8 @@ const BuyerDashboard = () => {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f8f9fa' }}>
-      {/* Header */}
-      <header style={{
-        background: 'white',
-        borderBottom: '1px solid #e5e7eb',
-        position: 'sticky',
-        top: 0,
-        zIndex: 1000,
-        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)'
-      }}>
-        <div className="container" style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          padding: '16px 0'
-        }}>
-          {/* Logo/Brand */}
-          <div 
-            style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '12px',
-              cursor: 'pointer'
-            }}
-            onClick={() => navigate('/dashboard')}
-          >
-            <img 
-              src={iconImage} 
-              alt="Khanah Logo" 
-              style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '8px',
-                objectFit: 'cover'
-              }}
-            />
-            <h1 style={{ 
-              margin: 0, 
-              color: '#1f2937', 
-              fontSize: '24px',
-              fontWeight: '600'
-            }}>
-              Khanah
-            </h1>
-          </div>
-
-          {/* Navigation */}
-          <nav style={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: '24px' 
-          }}>
-            <button
-              onClick={() => setCurrentView('marketplace')}
-              style={{
-                background: 'transparent',
-                color: currentView === 'marketplace' ? '#1f2937' : '#6b7280',
-                border: 'none',
-                padding: '8px 16px',
-                cursor: 'pointer',
-                fontSize: '15px',
-                fontWeight: currentView === 'marketplace' ? '600' : '400',
-                borderBottom: currentView === 'marketplace' ? '2px solid #1f2937' : '2px solid transparent'
-              }}
-            >
-              Home
-            </button>
-
-            <button
-              onClick={() => navigate('/categories')}
-              style={{
-                background: 'transparent',
-                color: '#6b7280',
-                border: 'none',
-                padding: '8px 16px',
-                cursor: 'pointer',
-                fontSize: '15px',
-                fontWeight: '400'
-              }}
-            >
-              Categories
-            </button>
-
-            <button
-              onClick={() => setCurrentView('orders')}
-              style={{
-                background: 'transparent',
-                color: currentView === 'orders' ? '#1f2937' : '#6b7280',
-                border: 'none',
-                padding: '8px 16px',
-                cursor: 'pointer',
-                fontSize: '15px',
-                fontWeight: currentView === 'orders' ? '600' : '400',
-                borderBottom: currentView === 'orders' ? '2px solid #1f2937' : '2px solid transparent'
-              }}
-            >
-              My Orders
-            </button>
-
-            {/* Cart Icon */}
-            <button
-              onClick={() => navigate('/cart')}
-              style={{
-                position: 'relative',
-                background: 'transparent',
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: '24px',
-                padding: '8px'
-              }}
-            >
-              🛒
-              {totalItems > 0 && (
-                <span style={{
-                  position: 'absolute',
-                  top: '2px',
-                  right: '2px',
-                  background: '#dc2626',
-                  color: 'white',
-                  borderRadius: '50%',
-                  width: '20px',
-                  height: '20px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '12px',
-                  fontWeight: 'bold'
-                }}>
-                  {totalItems}
-                </span>
-              )}
-            </button>
-
-            {/* Profile Menu */}
-            <div style={{ position: 'relative' }} ref={profileMenuRef}>
-              <button
-                onClick={() => setShowProfileMenu(!showProfileMenu)}
-                style={{
-                  width: '40px',
-                  height: '40px',
-                  borderRadius: '50%',
-                  background: '#f3f4f6',
-                  border: '2px solid #e5e7eb',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  fontSize: '18px',
-                  transition: 'all 0.2s ease'
-                }}
-              >
-                👤
-              </button>
-
-              {/* Dropdown Menu */}
-              {showProfileMenu && (
-                <div style={{
-                  position: 'absolute',
-                  top: '50px',
-                  right: 0,
-                  width: '280px',
-                  background: 'white',
-                  borderRadius: '12px',
-                  boxShadow: '0 10px 25px rgba(0, 0, 0, 0.1)',
-                  border: '1px solid #e5e7eb',
-                  overflow: 'hidden',
-                  zIndex: 1001
-                }}>
-                  {/* Profile Info */}
-                  <div style={{
-                    padding: '20px',
-                    borderBottom: '1px solid #e5e7eb',
-                    background: '#f9fafb'
-                  }}>
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      marginBottom: '8px'
-                    }}>
-                      <div style={{
-                        width: '48px',
-                        height: '48px',
-                        borderRadius: '50%',
-                        background: '#1f2937',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '20px',
-                        marginRight: '12px'
-                      }}>
-                        👤
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{
-                          fontSize: '16px',
-                          fontWeight: '600',
-                          color: '#1f2937',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap'
-                        }}>
-                          {user?.name}
-                        </div>
-                        <div style={{
-                          fontSize: '13px',
-                          color: '#6b7280',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap'
-                        }}>
-                          {user?.email}
-                        </div>
-                      </div>
-                    </div>
-                    <div style={{
-                      display: 'inline-block',
-                      padding: '4px 10px',
-                      background: '#e5e7eb',
-                      borderRadius: '12px',
-                      fontSize: '12px',
-                      color: '#374151',
-                      fontWeight: '500',
-                      textTransform: 'capitalize'
-                    }}>
-                      {user?.role}
-                    </div>
-                  </div>
-
-                  {/* Menu Items */}
-                  <div style={{ padding: '8px' }}>
-                    <button
-                      onClick={() => {
-                        setShowProfileMenu(false);
-                        navigate('/profile');
-                      }}
-                      style={{
-                        width: '100%',
-                        padding: '12px 16px',
-                        background: 'transparent',
-                        border: 'none',
-                        textAlign: 'left',
-                        cursor: 'pointer',
-                        borderRadius: '8px',
-                        fontSize: '14px',
-                        color: '#374151',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '12px',
-                        transition: 'background 0.2s ease'
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.background = '#f3f4f6';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.background = 'transparent';
-                      }}
-                    >
-                      <span style={{ fontSize: '18px' }}>👤</span>
-                      <span>My Profile</span>
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        setShowProfileMenu(false);
-                        setCurrentView('orders');
-                      }}
-                      style={{
-                        width: '100%',
-                        padding: '12px 16px',
-                        background: 'transparent',
-                        border: 'none',
-                        textAlign: 'left',
-                        cursor: 'pointer',
-                        borderRadius: '8px',
-                        fontSize: '14px',
-                        color: '#374151',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '12px',
-                        transition: 'background 0.2s ease'
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.background = '#f3f4f6';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.background = 'transparent';
-                      }}
-                    >
-                      <span style={{ fontSize: '18px' }}>📦</span>
-                      <span>My Orders</span>
-                    </button>
-                  </div>
-
-                  <div style={{
-                    borderTop: '1px solid #e5e7eb',
-                    padding: '8px'
-                  }}>
-                    <button
-                      onClick={() => {
-                        setShowProfileMenu(false);
-                        handleLogout();
-                      }}
-                      style={{
-                        width: '100%',
-                        padding: '12px 16px',
-                        background: 'transparent',
-                        border: 'none',
-                        textAlign: 'left',
-                        cursor: 'pointer',
-                        borderRadius: '8px',
-                        fontSize: '14px',
-                        color: '#dc2626',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '12px',
-                        transition: 'background 0.2s ease'
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.background = '#fef2f2';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.background = 'transparent';
-                      }}
-                    >
-                      <span style={{ fontSize: '18px' }}>🚪</span>
-                      <span>Logout</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </nav>
-        </div>
-      </header>
+    <div style={{ minHeight: '100vh', background: 'var(--kh-gray-50)' }}>
+      <Header currentView={currentView} setCurrentView={setCurrentView} activePage="dashboard" />
 
       {/* Main Content */}
       <main className="container" style={{ paddingTop: '32px', paddingBottom: '48px' }}>
@@ -404,47 +90,26 @@ const BuyerDashboard = () => {
         ) : (
           <>
             {/* Welcome Banner */}
-            <div style={{
-              background: 'white',
-              borderRadius: '16px',
-              padding: '40px',
-              marginBottom: '32px',
-              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
-              border: '1px solid #e5e7eb'
-            }}>
-              <h2 style={{
-                margin: '0 0 8px 0',
-                fontSize: '32px',
-                fontWeight: '600',
-                color: '#1f2937'
-              }}>
+            <div className="hero" style={{ marginBottom: '32px' }}>
+              <h1>
                 Welcome back, {user?.name}! 👋
-              </h2>
-              <p style={{
-                margin: 0,
-                fontSize: '16px',
-                color: '#6b7280'
-              }}>
-                Discover amazing products from trusted sellers
+              </h1>
+              <p>
+                Discover amazing products from trusted sellers across Egypt
               </p>
             </div>
 
         {/* Recently Added Products */}
-        <div style={{ marginBottom: '48px' }}>
+        <div className="section">
           <div style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            marginBottom: '24px'
+            marginBottom: '20px'
           }}>
-            <h3 style={{
-              margin: 0,
-              fontSize: '24px',
-              fontWeight: '600',
-              color: '#1f2937'
-            }}>
+            <h2>
               Recently Added
-            </h3>
+            </h2>
             {recentProducts.length > 0 && (
               <button
                 onClick={() => navigate('/categories')}
@@ -511,26 +176,11 @@ const BuyerDashboard = () => {
               gap: '24px'
             }}>
               {recentProducts.map((product) => (
-                <div
+                <article
                   key={product._id}
                   onClick={() => navigate(`/product/${product._id}`)}
-                  style={{
-                    background: 'white',
-                    borderRadius: '12px',
-                    overflow: 'hidden',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    border: '1px solid #e5e7eb',
-                    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-4px)';
-                    e.currentTarget.style.boxShadow = '0 10px 20px rgba(0, 0, 0, 0.1)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.boxShadow = '0 1px 3px rgba(0, 0, 0, 0.05)';
-                  }}
+                  className="card"
+                  style={{ cursor: 'pointer' }}
                 >
                   {/* Product Image Placeholder */}
                   <div style={{
@@ -546,7 +196,7 @@ const BuyerDashboard = () => {
                   </div>
 
                   {/* Product Info */}
-                  <div style={{ padding: '16px' }}>
+                  <div className="body">
                     <h4 style={{
                       margin: '0 0 8px 0',
                       fontSize: '16px',
@@ -613,69 +263,54 @@ const BuyerDashboard = () => {
                       </div>
                     )}
 
+                    {/* Product Rating */}
+                    {productRatings[product._id] && productRatings[product._id].totalRatings > 0 && (
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        fontSize: '12px',
+                        color: '#6b7280',
+                        marginBottom: '8px'
+                      }}>
+                        <span>⭐ {productRatings[product._id].averageRating}</span>
+                        <span>({productRatings[product._id].totalRatings})</span>
+                      </div>
+                    )}
+
                     <div style={{
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       paddingTop: '12px',
-                      borderTop: '1px solid #e5e7eb'
+                      borderTop: '1px solid var(--kh-gray-200)'
                     }}>
-                      <span style={{
-                        fontSize: '20px',
-                        fontWeight: '600',
-                        color: '#1f2937'
-                      }}>
+                      <div className="price">
                         {formatPrice(product.price)}
-                      </span>
+                      </div>
                       
                       {product.stock > 0 ? (
-                        <span style={{
-                          fontSize: '12px',
-                          color: '#059669',
-                          background: '#d1fae5',
-                          padding: '4px 8px',
-                          borderRadius: '6px',
-                          fontWeight: '500'
-                        }}>
+                        <span className="badge" style={{ background: 'var(--kh-mint-light)', color: 'var(--kh-mint)' }}>
                           In Stock
                         </span>
                       ) : (
-                        <span style={{
-                          fontSize: '12px',
-                          color: '#dc2626',
-                          background: '#fee2e2',
-                          padding: '4px 8px',
-                          borderRadius: '6px',
-                          fontWeight: '500'
-                        }}>
+                        <span className="badge badge-coral">
                           Out of Stock
                         </span>
                       )}
                     </div>
                   </div>
-                </div>
+                </article>
               ))}
             </div>
           )}
         </div>
 
         {/* Categories Section */}
-        <div>
-          <div style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: '24px'
-          }}>
-            <h3 style={{
-              margin: 0,
-              fontSize: '24px',
-              fontWeight: '600',
-              color: '#1f2937'
-            }}>
-              Shop by Category
-            </h3>
-          </div>
+        <div className="section">
+          <h2>
+            Shop by Category
+          </h2>
 
           {loading ? (
             <div style={{

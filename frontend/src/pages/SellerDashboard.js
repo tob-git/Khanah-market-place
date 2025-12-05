@@ -29,50 +29,28 @@ const SellerDashboard = () => {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f8f9fa' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--kh-gray-50)' }}>
       {/* Header */}
-      <header style={{
-        background: 'white',
-        borderBottom: '1px solid #e5e7eb',
-        position: 'sticky',
-        top: 0,
-        zIndex: 1000,
-        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)'
-      }}>
-        <div className="container" style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          padding: '16px 0'
-        }}>
+      <header className="header">
+        <div className="container header-content">
           {/* Logo/Brand */}
           <div 
-            style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '12px',
-              cursor: 'pointer'
-            }}
+            className="brand"
+            style={{ cursor: 'pointer' }}
             onClick={() => setCurrentView('products')}
           >
-            <img 
-              src={iconImage} 
-              alt="Khanah Logo" 
-              style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '8px',
-                objectFit: 'cover'
-              }}
-            />
-            <h1 style={{ 
-              margin: 0, 
-              color: '#1f2937', 
-              fontSize: '24px',
-              fontWeight: '600'
-            }}>
-              Khanah Seller
-            </h1>
+            <span className="mark" style={{ background: 'transparent' }}>
+              <img 
+                src={iconImage} 
+                alt="Khanah" 
+                style={{
+                  width: '28px',
+                  height: '28px',
+                  objectFit: 'contain'
+                }}
+              />
+            </span>
+            <span>KHANAH</span>
           </div>
 
           {/* Navigation */}
@@ -115,22 +93,6 @@ const SellerDashboard = () => {
               Orders
             </button>
 
-            <button
-              onClick={() => setCurrentView('analytics')}
-              style={{
-                background: 'transparent',
-                color: currentView === 'analytics' ? '#1f2937' : '#6b7280',
-                border: 'none',
-                padding: '8px 16px',
-                cursor: 'pointer',
-                fontSize: '15px',
-                fontWeight: currentView === 'analytics' ? '600' : '400',
-                transition: 'color 0.2s ease',
-                borderBottom: currentView === 'analytics' ? '2px solid #1f2937' : '2px solid transparent'
-              }}
-            >
-              Analytics
-            </button>
 
             <button
               onClick={() => setCurrentView('serviceAreas')}
@@ -365,24 +327,6 @@ const SellerDashboard = () => {
         
         {currentView === 'orders' && (
           <SellerOrders />
-        )}
-
-        {currentView === 'analytics' && (
-          <div style={{
-            background: 'white',
-            borderRadius: '12px',
-            padding: '60px 30px',
-            textAlign: 'center',
-            border: '1px solid #e5e7eb'
-          }}>
-            <div style={{ fontSize: '48px', marginBottom: '16px' }}>📊</div>
-            <h3 style={{ color: '#1f2937', marginBottom: '8px', fontSize: '18px', fontWeight: '600' }}>
-              Sales Analytics
-            </h3>
-            <p style={{ color: '#6b7280', margin: 0, fontSize: '14px' }}>
-              This feature is coming soon!
-            </p>
-          </div>
         )}
 
         {currentView === 'serviceAreas' && (
