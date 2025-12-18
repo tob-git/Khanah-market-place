@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import axios from 'axios';
+import api from '../services/api';
 
 const AISummary = ({ productId, productName }) => {
   const [summary, setSummary] = useState(null);
@@ -12,7 +12,7 @@ const AISummary = ({ productId, productName }) => {
       setLoading(true);
       setError('');
       
-      const response = await axios.get(`/api/reviews/product/${productId}/summary`);
+      const response = await api.get(`/reviews/product/${productId}/summary`);
       
       if (response.data.success) {
         const data = response.data.data;

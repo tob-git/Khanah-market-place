@@ -97,4 +97,9 @@ export const ratingAPI = {
   getProductAverageRating: (productId) => api.get(`/ratings/product/${productId}/average`),
 };
 
+// Review API calls
+export const reviewAPI = {
+  getProductReviewSummary: (productId) => api.get(`/reviews/product/${productId}/summary`),
+};
+
 export default api;
