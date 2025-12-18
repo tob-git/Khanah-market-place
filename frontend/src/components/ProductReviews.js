@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import axios from 'axios';
+import api from '../services/api';
 
 const ProductReviews = ({ productId, productName }) => {
   const { user } = useAuth();
@@ -23,7 +23,7 @@ const ProductReviews = ({ productId, productName }) => {
   const fetchReviews = async (page = 1) => {
     try {
       setLoading(true);
-      const response = await axios.get(`/api/reviews/product/${productId}?page=${page}&limit=5`);
+      const response = await api.get(`/reviews/product/${productId}?page=${page}&limit=5`);
       
       if (response.data.success) {
         setReviews(response.data.data.reviews);
@@ -50,9 +50,8 @@ const ProductReviews = ({ productId, productName }) => {
       setSubmitting(true);
       setError('');
 
-      const response = await axios.post(`/api/reviews/product/${productId}`, newReview, {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-      });
+      const response = await api.post(`/reviews/product/${productId}`, newReview);
+
 
       if (response.data.success) {
         setNewReview({ title: '', comment: '' });
