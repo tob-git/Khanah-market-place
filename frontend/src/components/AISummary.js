@@ -15,12 +15,33 @@ const AISummary = ({ productId, productName }) => {
       const response = await axios.get(`/api/reviews/product/${productId}/summary`);
       
       if (response.data.success) {
-        setSummary(response.data.data);
-        setShowSummary(true);
+        const data = response.data.data;
+        
+        // Check if there was an error in AI generation
+        if (data.error === 'service_unavailable') {
+          setError('⏳ AI service is temporarily busy. Please try again in a few moments.');
+          setSummary(data);
+          setShowSummary(true);
+        } else if (data.error === 'generation_failed') {
+          setError('Unable to generate AI summary. You can still read individual reviews below.');
+          setSummary(data);
+          setShowSummary(true);
+        } else {
+          setSummary(data);
+          setShowSummary(true);
+        }
       }
     } catch (err) {
       console.error('Error fetching AI summary:', err);
-      setError(err.response?.data?.message || 'Failed to generate summary');
+      
+      // More detailed error messaging
+      if (err.response?.status === 503) {
+        setError('⏳ AI service is temporarily overloaded. Please try again in a minute.');
+      } else if (err.response?.status === 500) {
+        setError('Unable to generate summary at this time. Please try again later.');
+      } else {
+        setError(err.response?.data?.message || 'Failed to generate summary');
+      }
     } finally {
       setLoading(false);
     }
@@ -109,9 +130,20 @@ const AISummary = ({ productId, productName }) => {
           padding: '12px',
           borderRadius: '8px',
           fontSize: '14px',
-          marginBottom: '16px'
+          marginBottom: '16px',
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: '8px'
         }}>
-          ⚠️ {error}
+          <span>⚠️</span>
+          <div>
+            <div>{error}</div>
+            {error.includes('overloaded') || error.includes('busy') ? (
+              <div style={{ marginTop: '8px', fontSize: '12px', opacity: 0.9 }}>
+                💡 Tip: The AI model is experiencing high demand. Try again in a few moments.
+              </div>
+            ) : null}
+          </div>
         </div>
       )}
 

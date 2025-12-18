@@ -183,17 +183,32 @@ const BuyerDashboard = () => {
                   style={{ cursor: 'pointer' }}
                 >
                   {/* Product Image Placeholder */}
-                  <div style={{
-                    width: '100%',
-                    height: '200px',
-                    background: 'linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '48px'
-                  }}>
-                    📦
+                  <div
+                    style={{
+                      width: '100%',
+                      height: '200px',
+                      background: '#f3f4f6',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      overflow: 'hidden'
+                    }}
+                  >
+                    {product.images && product.images.length > 0 ? (
+                      <img
+                        src={product.images[0]}
+                        alt={product.title}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover'
+                        }}
+                      />
+                    ) : (
+                      <span style={{ fontSize: '48px' }}>📦</span>
+                    )}
                   </div>
+
 
                   {/* Product Info */}
                   <div className="body">

@@ -328,16 +328,33 @@ const CategoryProducts = () => {
                   e.currentTarget.style.boxShadow = '0 8px 32px rgba(0, 0, 0, 0.1)';
                 }}
               >
-                {/* Product Image Placeholder */}
+                {/* Product Image */}
                 <div style={{
                   height: '200px',
                   background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '64px'
+                  fontSize: '64px',
+                  overflow: 'hidden'
                 }}>
-                  📦
+                  {product.images && product.images.length > 0 ? (
+                    <img
+                      src={product.images[0]}
+                      alt={product.title}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover'
+                      }}
+                      onError={(e) => {
+                        e.target.onerror = null;
+                        e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="200" height="200"%3E%3Crect fill="%23667eea" width="200" height="200"/%3E%3Ctext x="50%25" y="50%25" font-size="64" text-anchor="middle" dy=".3em"%3E📦%3C/text%3E%3C/svg%3E';
+                      }}
+                    />
+                  ) : (
+                    '📦'
+                  )}
                 </div>
 
                 {/* Product Info */}

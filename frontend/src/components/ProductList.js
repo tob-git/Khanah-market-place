@@ -21,6 +21,8 @@ const ProductList = () => {
       const response = await productAPI.getSellerProducts();
 
       if (response.data.success) {
+        console.log('Products fetched:', response.data.data);
+        console.log('First product images:', response.data.data[0]?.images);
         setProducts(response.data.data);
       }
     } catch (err) {
@@ -170,6 +172,45 @@ const ProductList = () => {
                 e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.1)';
               }}
             >
+              {product.images && product.images.length > 0 ? (
+                <div style={{
+                  width: '100%',
+                  height: '200px',
+                  borderRadius: '8px',
+                  overflow: 'hidden',
+                  marginBottom: '15px',
+                  backgroundColor: '#f8f9fa'
+                }}>
+                  <img
+                    src={product.images[0]}
+                    alt={product.title}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover'
+                    }}
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="200" height="200"%3E%3Crect fill="%23f3f4f6" width="200" height="200"/%3E%3Ctext x="50%25" y="50%25" font-size="64" text-anchor="middle" dy=".3em"%3E📦%3C/text%3E%3C/svg%3E';
+                    }}
+                  />
+                </div>
+              ) : (
+                <div style={{
+                  width: '100%',
+                  height: '200px',
+                  borderRadius: '8px',
+                  overflow: 'hidden',
+                  marginBottom: '15px',
+                  backgroundColor: '#f8f9fa',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '64px'
+                }}>
+                  📦
+                </div>
+              )}
               <div style={{
                 display: 'flex',
                 justifyContent: 'space-between',
