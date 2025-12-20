@@ -97,6 +97,14 @@ export const ratingAPI = {
   getProductAverageRating: (productId) => api.get(`/ratings/product/${productId}/average`),
 };
 
+// Comment API calls
+export const commentAPI = {
+  getOrderComments: (orderId) => api.get(`/comments/order/${orderId}`),
+  addOrderComment: (orderId, content) => api.post(`/comments/order/${orderId}`, { content }),
+  updateComment: (commentId, content) => api.put(`/comments/${commentId}`, { content }),
+  deleteComment: (commentId) => api.delete(`/comments/${commentId}`),
+};
+
 // Review API calls
 export const reviewAPI = {
   getProductReviewSummary: (productId) => api.get(`/reviews/product/${productId}/summary`),

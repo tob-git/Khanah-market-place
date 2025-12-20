@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import axios from 'axios';
+import { commentAPI } from '../services/api';
 
 // Utility function for better timestamp formatting
 const formatTimestamp = (dateString) => {
@@ -38,10 +38,7 @@ const OrderComments = ({ orderId, onClose, onCommentAdded }) => {
   const fetchComments = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
-      const response = await axios.get(`/api/comments/order/${orderId}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      const response = await commentAPI.getOrderComments(orderId);
 
       if (response.data.success) {
         setComments(response.data.data);
@@ -60,12 +57,7 @@ const OrderComments = ({ orderId, onClose, onCommentAdded }) => {
 
     try {
       setSubmitting(true);
-      const token = localStorage.getItem('token');
-      const response = await axios.post(`/api/comments/order/${orderId}`, {
-        content: newComment
-      }, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      const response = await commentAPI.addOrderComment(orderId, newComment);
 
       if (response.data.success) {
         setComments(prev => [...prev, response.data.data]);
@@ -85,12 +77,7 @@ const OrderComments = ({ orderId, onClose, onCommentAdded }) => {
     if (!editContent.trim()) return;
 
     try {
-      const token = localStorage.getItem('token');
-      const response = await axios.put(`/api/comments/${commentId}`, {
-        content: editContent
-      }, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      const response = await commentAPI.updateComment(commentId, editContent);
 
       if (response.data.success) {
         setComments(prev => prev.map(comment => 
@@ -108,11 +95,7 @@ const OrderComments = ({ orderId, onClose, onCommentAdded }) => {
     if (!window.confirm('Are you sure you want to delete this comment?')) return;
 
     try {
-      const token = localStorage.getItem('token');
-      await axios.delete(`/api/comments/${commentId}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
+      await commentAPI.deleteComment(commentId);
       setComments(prev => prev.filter(comment => comment._id !== commentId));
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to delete comment');
